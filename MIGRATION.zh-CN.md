@@ -11,7 +11,8 @@
 
 本指南分为两半：什么能一一对应，以及什么根本对不上。有用的是后一半。
 
-已经在用 Cobalt 0.x？文末的[从 Cobalt 0.x 到 1.0](#从-cobalt-0x-到-10)列出了需要修改的地方。
+已经在用 Cobalt 1.x？[从 1.x 到 2.0](#从-1x-到-20)列出了 2.0 之前需要修改的地方。还在 0.x 上，
+见文末的[从 Cobalt 0.x 到 1.0](#从-cobalt-0x-到-10)。
 
 ## 让迁移能活下来的唯一原则
 
@@ -272,6 +273,126 @@ bloc，改为指定函数：`@CobaltInject(dispose: closeBloc)`。另外要用 `
 请把 `cobalt_generator` 与 `cobalt` 一起升级。1.9 的生成器配 1.10 的核心时，仍会在 `cobalt.g.dart` 中写入
 `registerFactory` 和 `registerAsyncFactory`，`dart analyze` 会将其报告为 `deprecated_member_use`，
 加上 `--fatal-infos` 就会失败。把生成器升级到 1.10，再运行一次 `dart run build_runner build`。
+
+## 从 1.x 到 2.0
+
+**2.0 尚未发布。** 本节提前写好，是为了让这些工作可以在一切仍能编译的 1.x 上完成。2.0 发布之前，
+本节内容可能还会变化。
+
+2.0 会移除 1.x 标为弃用的内容。除此之外，2.0 计划把最低版本提高到 Dart 3.13 / Flutter 3.47，改变四个错误的类型，并让
+`CobaltInspectorThemeData.of` 接收 `material_ui` 的主题。大部分迁移可以在 1.10 上一次处理一个弃用项，
+这样升到 2.0 时基本只需改版本号。1.10 自身的改名见上文
+[1.x 之内：1.10 的新名称](#1x-之内110-的新名称)。
+
+### 步骤
+
+1. 把所有 `cobalt*` 包一起升级到最新的 1.10.x，并重新生成：`dart run build_runner build`。1.10 的生成器
+   不再往 `cobalt.g.dart` 里写弃用的调用。
+2. 运行 `dart fix --apply`。之后 `dart analyze` 仍对 Cobalt 名称报告的每个 `deprecated_member_use`，
+   按下表手动修改。
+3. 按下文[错误](#错误)一节检查 Cobalt 调用外的每个 `catch`。
+4. 2.0 计划让全部十五个包都要求 Dart 3.13 / Flutter 3.47 或更新版本。只在迁移到 2.0 时再升级。
+5. 在一次提交中把所有 `cobalt*` 约束提高到 `^2.0.0`：`dependencies`、`dev_dependencies`，以及
+   `analysis_options.yaml` 中的 `plugins: cobalt_lint:`。
+6. 重新生成，运行测试并比较图快照。用 `COBALT_UPDATE_SNAPSHOTS=1` 重写快照之前，先读一遍它的 diff。
+
+如果无法升级 Dart 或 Flutter，就留在 1.x。2.0.0 发布后的六个月内，`1.x` 线会收到严重缺陷的修复，但没有新功能。
+
+### 2.0 移除的内容
+
+"Fix" 一列表示 `dart fix --apply` 是否会完成替换。
+
+| 弃用起始版本 | 名称 | 替代 | Fix |
+|---|---|---|---|
+| 1.2 | `debugKindOf(key)` | `registrationOf(key)?.kind` | 手动 |
+| 1.2 | `debugDecoratorsOf(key)` | `registrationOf(key)?.decorators` | 手动 |
+| 1.2 | `CobaltScope.debugRegistrationsOf(builder)` | `CobaltScope.previewRegistrations(builder)`，返回 `CobaltRegistrationInfo` 列表而不是 map | 手动 |
+| 1.2 | `debugImplementationOf(key)` | `registrationOf(key)?.implementation` | 手动 |
+| 1.2 | `debugAdopted` | `adoptedTypes`，`Type` 列表而不是字符串列表 | 手动 |
+| 1.2 | `debugHooks` | `hooks`，`CobaltHookInfo` 列表而不是字符串列表 | 手动 |
+| 1.2 | `debugDescribeTree()` | `describeTree()` | 是 |
+| 1.6 | `CobaltScopedStatefulWidget`、`CobaltScopedState` | 用 `CobaltScopeWidget` 包住 `StatefulWidget`，见下文 | 手动 |
+| 1.7 | 生成的 `$CobaltRootScope`、`$startCobalt`、`$cobaltBootstrap`、`$cobaltRootScopeName`、`$XArgs` | `CobaltRoot`、`startCobalt`、`cobaltBootstrapSteps`、`cobaltRootScopeName`、`XArgs` | 重新生成后手动 |
+| 1.10 | `registerFactory`、`registerAsyncFactory` | `registerTransient`、`registerAsyncTransient` | 是 |
+| 1.10 | `debugResolve`、`debugResolveAsync`、`debugResolveWithParamAsync` | `resolveKey`、`resolveKeyAsync`、`resolveKeyWithParamAsync` | 是 |
+| 1.10 | `debugResolveWithParam(key, param)` | `await resolveKeyWithParamAsync(key, param)` | 手动 |
+| 1.10 | `cobaltShellRoute(...)` | `CobaltShellRoute(...)` | 是 |
+| 1.10 | `layeredTopologicalSort`、`CobaltDependenciesOf` | 无：它们是为生成器和 lint 插件而公开的 | 手动 |
+| 1.10 | `CobaltScopedChild`、`CobaltWidgetScopeBuilder`、`CobaltStatefulScopeBuilder`、`CobaltScopedStateChild` | 无：它们是 scoped 组件的内部部件 | 手动 |
+| 1.10 | `CreatedView`、`EventLogView`、`RecordDetailSheet`、`RegistrationView`、`ScopeTreeView` | `CobaltInspectorScreen` | 手动 |
+
+带 `$` 的名称由生成器写出，所以没有可供 `dart fix` 使用的规则。先用 1.10 的生成器重新生成：它会同时写出
+两种名称，在你自己的代码里搜索每个带 `$` 的名称，就能找到要改的地方。如果两个同名类让不带 `$` 的
+`XArgs` 已被占用，那么带 `$` 的形式就是真正的名称，并未弃用，请保留。
+
+### `CobaltScopedStatefulWidget`
+
+作用域和状态变成两个组件。状态本身不变，`buildScoped` 改为 `build`：
+
+```dart
+// 1.x
+class NoteDetailScreen extends CobaltScopedStatefulWidget {
+  const NoteDetailScreen({super.key});
+
+  @override
+  void registerScope(CobaltScope scope) =>
+      scope.registerLazySingleton<NoteDraft>(const NoteDraftFactory());
+
+  @override
+  CobaltScopedState<NoteDetailScreen> createState() => _NoteDetailState();
+}
+
+class _NoteDetailState extends CobaltScopedState<NoteDetailScreen> {
+  @override
+  Widget buildScoped(BuildContext context) => Text(context.cobalt<NoteDraft>().text);
+}
+
+// 2.0，在 1.x 上也已可用
+class NoteDetailScope implements CobaltScopeBuilder {
+  const NoteDetailScope();
+
+  @override
+  void build(CobaltScope scope) =>
+      scope.registerLazySingleton<NoteDraft>(const NoteDraftFactory());
+}
+
+class NoteDetailScreen extends StatelessWidget {
+  const NoteDetailScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => const CobaltScopeWidget(
+    builder: NoteDetailScope(),
+    child: NoteDetailBody(),
+  );
+}
+
+class NoteDetailBody extends StatefulWidget {
+  const NoteDetailBody({super.key});
+
+  @override
+  State<NoteDetailBody> createState() => _NoteDetailState();
+}
+
+class _NoteDetailState extends State<NoteDetailBody> {
+  @override
+  Widget build(BuildContext context) => Text(context.cobalt<NoteDraft>().text);
+}
+```
+
+`loading`、`errorBuilder` 和 `overrides` 移到 `CobaltScopeWidget` 的同名参数上，`scopeName` 改为
+`name`。不传 `name` 时，作用域以 builder 而不是组件命名。使用生成器时，builder 也可以是
+`@CobaltChildScope`。
+
+### 错误
+
+从 1.10 起，有四个错误来自环境而不是图，并实现了 `Exception`：`CobaltBootstrapError`、
+`CobaltInitTimeoutError`、`CobaltWarmUpError` 和 `CobaltDisposeError`。按计划，它们在 2.0 中将不再是
+`StateError` 和 `CobaltError`，因此 `on StateError` 和 `on CobaltError` 不再能捕获它们。请按它们自己的
+类型捕获，或者用 `on Exception`；这两种写法在 1.10 上就已有效。
+
+在 1.10 上，`on CobaltError` 也会捕获 `CobaltCycleError`。写在 `on CobaltError` 之后的
+`on CobaltCycleError` 分支，以及写在 `on Exception` 之后的 `on CobaltDisposeError` 分支，永远不会执行：
+把更窄的分支放在前面。
 
 ## 从 Cobalt 0.x 到 1.0
 

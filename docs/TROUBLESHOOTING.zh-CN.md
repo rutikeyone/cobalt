@@ -82,7 +82,7 @@ build_runner again.
 
 传给 `getWithParam` 的值不是这个注册接受的类型。通常是 record 的字段名不同，或顺序不同。
 
-- 传入声明的确切类型。使用生成器时，构造生成的 `$<Class>Args` record。
+- 传入声明的确切类型。使用生成器时，构造生成的 `<Class>Args` record。
 
 ### CobaltCycleError
 

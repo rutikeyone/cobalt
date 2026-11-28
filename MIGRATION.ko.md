@@ -13,8 +13,8 @@
 이 가이드는 두 부분으로 나뉩니다. 무엇이 무엇에 대응되는지, 그리고 무엇이 전혀 대응되지 않는지입니다.
 쓸모 있는 쪽은 두 번째 부분입니다.
 
-이미 Cobalt 0.x 릴리스를 쓰고 있다면, 마지막의 [Cobalt 0.x에서 1.0으로](#cobalt-0x에서-10으로)에 바꿔야
-할 것이 정리되어 있습니다.
+이미 Cobalt 1.x를 쓰고 있다면, [1.x에서 2.0으로](#1x에서-20으로)에 2.0 전에 바꿀 것이 정리되어
+있습니다. 0.x 릴리스라면 마지막의 [Cobalt 0.x에서 1.0으로](#cobalt-0x에서-10으로)를 보십시오.
 
 ## 마이그레이션을 버틸 만하게 만드는 단 하나의 규칙
 
@@ -311,6 +311,132 @@ class CounterCubit extends Cubit<int> with CobaltBloc {}
 `cobalt_generator`는 `cobalt`와 함께 올리십시오. 1.9 제너레이터를 1.10 코어와 함께 쓰면 `cobalt.g.dart`에 여전히
 `registerFactory`와 `registerAsyncFactory`를 쓰며, `dart analyze`는 이를 `deprecated_member_use`로 보고하고
 `--fatal-infos`에서는 실패합니다. 제너레이터를 1.10으로 올리고 `dart run build_runner build`를 다시 실행하십시오.
+
+## 1.x에서 2.0으로
+
+**2.0은 아직 출시되지 않았습니다.** 이 섹션은 모든 것이 아직 컴파일되는 1.x에서 작업을 미리 할 수 있도록
+먼저 써 둔 것입니다. 2.0이 나오기 전에 바뀔 수 있습니다.
+
+2.0은 1.x에서 deprecated로 표시한 것을 제거합니다. 그 밖에 최소 버전을 Dart 3.13 / Flutter 3.47로
+올리고, 오류 네 가지의 타입을 바꾸고, `CobaltInspectorThemeData.of`가 `material_ui`의 테마를 받도록 할 계획입니다. 이전 작업의
+대부분은 1.10에서 deprecated 항목을 하나씩 처리하며 할 수 있고, 그러면 2.0으로 가는 단계는 대체로 버전
+변경뿐입니다. 1.10 자체의 이름 변경은 위의 [1.x 안에서: 1.10의 새 이름](#1x-안에서-110의-새-이름)에
+있습니다.
+
+### 단계
+
+1. 모든 `cobalt*` 패키지를 함께 최신 1.10.x로 올리고 다시 생성합니다:
+   `dart run build_runner build`. 1.10 제너레이터는 더 이상 `cobalt.g.dart`에 deprecated 호출을 쓰지
+   않습니다.
+2. `dart fix --apply`를 실행합니다. 그 뒤에도 `dart analyze`가 Cobalt 이름에 대해 보고하는
+   `deprecated_member_use`는 아래 표를 보고 직접 고칩니다.
+3. 아래 [오류](#오류)에 따라 Cobalt 호출을 감싼 모든 `catch`를 확인합니다.
+4. 2.0은 15개 패키지 모두에서 Dart 3.13 / Flutter 3.47 이상을 요구할 계획입니다. 2.0으로 옮길 때만
+   올리십시오.
+5. 모든 `cobalt*` 제약을 한 커밋에서 `^2.0.0`으로 올립니다: `dependencies`, `dev_dependencies`,
+   그리고 `analysis_options.yaml`의 `plugins: cobalt_lint:`.
+6. 다시 생성하고, 테스트를 실행하고, 그래프 스냅샷을 비교합니다. `COBALT_UPDATE_SNAPSHOTS=1`로 스냅샷을
+   다시 쓰기 전에 diff를 읽으십시오.
+
+Dart나 Flutter를 올릴 수 없다면 1.x에 머무르십시오. 2.0.0 출시 후 6개월 동안 `1.x` 라인은 심각한 버그 수정을
+받으며, 새 기능은 없습니다.
+
+### 2.0이 제거하는 것
+
+"Fix" 열은 `dart fix --apply`가 바꿔 주는지를 나타냅니다.
+
+| deprecated 시작 | 이름 | 대신 쓸 것 | Fix |
+|---|---|---|---|
+| 1.2 | `debugKindOf(key)` | `registrationOf(key)?.kind` | 직접 |
+| 1.2 | `debugDecoratorsOf(key)` | `registrationOf(key)?.decorators` | 직접 |
+| 1.2 | `CobaltScope.debugRegistrationsOf(builder)` | `CobaltScope.previewRegistrations(builder)`, map이 아닌 `CobaltRegistrationInfo` 목록 | 직접 |
+| 1.2 | `debugImplementationOf(key)` | `registrationOf(key)?.implementation` | 직접 |
+| 1.2 | `debugAdopted` | `adoptedTypes`, 문자열이 아닌 `Type` 목록 | 직접 |
+| 1.2 | `debugHooks` | `hooks`, 문자열이 아닌 `CobaltHookInfo` 목록 | 직접 |
+| 1.2 | `debugDescribeTree()` | `describeTree()` | 예 |
+| 1.6 | `CobaltScopedStatefulWidget`, `CobaltScopedState` | `StatefulWidget`을 감싼 `CobaltScopeWidget`, 아래 참고 | 직접 |
+| 1.7 | 생성된 `$CobaltRootScope`, `$startCobalt`, `$cobaltBootstrap`, `$cobaltRootScopeName`, `$XArgs` | `CobaltRoot`, `startCobalt`, `cobaltBootstrapSteps`, `cobaltRootScopeName`, `XArgs` | 다시 생성한 뒤 직접 |
+| 1.10 | `registerFactory`, `registerAsyncFactory` | `registerTransient`, `registerAsyncTransient` | 예 |
+| 1.10 | `debugResolve`, `debugResolveAsync`, `debugResolveWithParamAsync` | `resolveKey`, `resolveKeyAsync`, `resolveKeyWithParamAsync` | 예 |
+| 1.10 | `debugResolveWithParam(key, param)` | `await resolveKeyWithParamAsync(key, param)` | 직접 |
+| 1.10 | `cobaltShellRoute(...)` | `CobaltShellRoute(...)` | 예 |
+| 1.10 | `layeredTopologicalSort`, `CobaltDependenciesOf` | 없음: 제너레이터와 lint 플러그인을 위해 공개되어 있던 것 | 직접 |
+| 1.10 | `CobaltScopedChild`, `CobaltWidgetScopeBuilder`, `CobaltStatefulScopeBuilder`, `CobaltScopedStateChild` | 없음: scoped 위젯의 내부 부품 | 직접 |
+| 1.10 | `CreatedView`, `EventLogView`, `RecordDetailSheet`, `RegistrationView`, `ScopeTreeView` | `CobaltInspectorScreen` | 직접 |
+
+`$` 이름은 제너레이터가 쓰므로 `dart fix`가 적용할 규칙이 없습니다. 먼저 1.10 제너레이터로 다시
+생성하십시오. 두 이름을 모두 쓰므로, 자기 코드에서 `$` 이름을 하나씩 검색하면 바꿀 곳이 나옵니다. 같은
+이름의 클래스 두 개 때문에 `$` 없는 `XArgs`를 쓸 수 없는 경우에는 `$` 형태가 실제 이름이며 deprecated가
+아니니 그대로 두십시오.
+
+### `CobaltScopedStatefulWidget`
+
+스코프와 상태가 두 위젯으로 나뉩니다. 상태는 그대로이고, `buildScoped`는 `build`가 됩니다.
+
+```dart
+// 1.x
+class NoteDetailScreen extends CobaltScopedStatefulWidget {
+  const NoteDetailScreen({super.key});
+
+  @override
+  void registerScope(CobaltScope scope) =>
+      scope.registerLazySingleton<NoteDraft>(const NoteDraftFactory());
+
+  @override
+  CobaltScopedState<NoteDetailScreen> createState() => _NoteDetailState();
+}
+
+class _NoteDetailState extends CobaltScopedState<NoteDetailScreen> {
+  @override
+  Widget buildScoped(BuildContext context) => Text(context.cobalt<NoteDraft>().text);
+}
+
+// 2.0, 1.x에서도 이미 동작
+class NoteDetailScope implements CobaltScopeBuilder {
+  const NoteDetailScope();
+
+  @override
+  void build(CobaltScope scope) =>
+      scope.registerLazySingleton<NoteDraft>(const NoteDraftFactory());
+}
+
+class NoteDetailScreen extends StatelessWidget {
+  const NoteDetailScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => const CobaltScopeWidget(
+    builder: NoteDetailScope(),
+    child: NoteDetailBody(),
+  );
+}
+
+class NoteDetailBody extends StatefulWidget {
+  const NoteDetailBody({super.key});
+
+  @override
+  State<NoteDetailBody> createState() => _NoteDetailState();
+}
+
+class _NoteDetailState extends State<NoteDetailBody> {
+  @override
+  Widget build(BuildContext context) => Text(context.cobalt<NoteDraft>().text);
+}
+```
+
+`loading`, `errorBuilder`, `overrides`는 `CobaltScopeWidget`의 같은 이름 매개변수로 옮기고,
+`scopeName`은 `name`이 됩니다. `name`이 없으면 스코프 이름은 위젯이 아니라 빌더를 따릅니다. 제너레이터를
+쓰면 빌더를 `@CobaltChildScope`로 만들 수도 있습니다.
+
+### 오류
+
+1.10부터 네 가지 오류는 그래프가 아닌 환경에서 오며 `Exception`을 구현합니다: `CobaltBootstrapError`,
+`CobaltInitTimeoutError`, `CobaltWarmUpError`, `CobaltDisposeError`. 2.0에서는 이들이 더 이상
+`StateError`도 `CobaltError`도 아니게 될 계획이므로, `on StateError`와 `on CobaltError`로는 잡히지
+않습니다. 각자의 타입이나 `on Exception`으로 잡으십시오. 두 방법 모두 1.10에서 이미 동작합니다.
+
+1.10에서는 `on CobaltError`가 `CobaltCycleError`도 잡습니다. `on CobaltError` 뒤의
+`on CobaltCycleError` 분기, 그리고 `on Exception` 뒤의 `on CobaltDisposeError` 분기는 결코 실행되지
+않습니다. 좁은 분기를 먼저 두십시오.
 
 ## Cobalt 0.x에서 1.0으로
 

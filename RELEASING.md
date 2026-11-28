@@ -27,7 +27,7 @@ version solving fails.
 Steps within a numbered group are independent of each other. Between groups,
 wait for the previous group to appear on pub.dev — the index is not instant.
 
-## Before the first publish
+## Before every publish
 
 - [ ] Working copy is under git and clean. Without it `pub publish` ignores
       `.gitignore` and puts `build/` — tens of megabytes — into the archive.
@@ -100,7 +100,7 @@ wait for the previous group to appear on pub.dev — the index is not instant.
 
 Lockstep: every package carries the same version. A DI framework whose runtime
 and generator drift apart produces generation errors nobody can decipher, so the
-constraint between them (`^0.1.0`) is deliberately tight.
+constraint between them (`^X.Y.0`) is deliberately tight.
 
 Lockstep is the whole policy, including the awkward cases:
 
@@ -339,15 +339,19 @@ major. If the release already exists, the job skips it, so a re-run is safe.
 
 The six images under `assets/screenshots/` are the gallery on an iPhone 16 Pro,
 in English, dark appearance, 552×1200. When a release changes a screen one of
-them shows, retake it from a container with `mac-sim` (see the workspace note
-on the iOS Simulator) — it needs Remote Login on in the Mac's sharing settings:
+them shows, retake it with `tool/screenshots.sh`. The script drives the
+Simulator through `mac-sim`, a helper that is not part of this repository and
+reaches the Mac over ssh, so it runs only where `mac-sim` is installed, from a
+checkout under `/workspace/ai/projects/`: it strips that prefix from the
+working directory to name the paths it hands to `mac-sim`. The Mac needs Remote
+Login on in its sharing settings:
 
 ```
 tool/screenshots.sh              # all six
 tool/screenshots.sh flow env     # just those
 ```
 
-The gateway has no taps, so the gallery stages each screen itself. A shot is a
+Nothing in the script can tap the Simulator, so the gallery stages each screen itself. A shot is a
 named entry in `examples/gallery/lib/app/shots.dart` that also sets up what the
 picture needs — a session open in the inspector, two orders walked through the
 flow. `integration_test/screenshots_test.dart` opens them one by one on the
@@ -375,24 +379,27 @@ lists pictures again.
 The table under **Performance** in the four `docs/OVERVIEW` pages is a measurement, and goes stale like one.
 Retake it when a release changes how a scope resolves, builds or starts — not for every release:
 
-```
-mac-sim bench flutter/cobalt-workspace/cobalt/benchmark bin/main.dart aot
+```bash
+cd benchmark
+dart --version
+dart compile exe bin/main.dart -o /tmp/cobalt_benchmark && /tmp/cobalt_benchmark
 ```
 
 Three runs, the median of each cell. AOT only: `dart run` is the JIT, whose numbers depend on how far
 it has warmed up. The architecture and Dart version in the paragraph above the table are copied from
-the first line `mac-sim bench` prints, not written from memory. Until 1.0 the Mac's SDK was an x64
-build and the numbers carried a Rosetta caveat; since 1.0 it is native arm64, and should that ever
-change, the first line says so and the paragraph has to follow.
+what `dart --version` prints on the machine that ran it, not written from memory. Until 1.0 the
+Mac's SDK was an x64 build and the numbers carried a Rosetta caveat; since 1.0 it is native arm64,
+and should that ever change, `dart --version` says so and the paragraph has to follow.
 
-## After publishing
+## The tag
 
-**Tag the commit the archives were built from**, and do it before anything else
-lands on `main`:
+**The tag is what publishes**, so it goes on the commit the archives are built
+from, before they exist: the head of a push to `main` or `1.x`, normally the
+merge commit, as "Publishing" above says.
 
 ```bash
-git tag -a v0.1.0 -m 'Cobalt 0.1.0'
-git push origin v0.1.0
+git tag -a vX.Y.Z -m 'Cobalt X.Y.Z'
+git push origin vX.Y.Z
 ```
 
 Without it nothing in git says which source is on pub.dev. An archive carries
@@ -405,7 +412,7 @@ One tag for the release, not fifteen: they are published together and carry the
 same version, so a tag each would say the same thing fifteen times and go stale
 the first time one of them is republished on its own.
 
-**A tag can be moved right up until the first `publish`, and not one commit
+**A tag can be moved right up until the run is approved, and not one commit
 after.** Before that it points at a candidate nobody can have; after it, it is
 the only claim about which source a downloaded archive was built from, and
 moving it makes that claim quietly false for everyone who already has the
@@ -415,12 +422,123 @@ the answer is another version, not another tag.
 The GitHub release on that tag is created by the Publish workflow from the
 CHANGELOG entries — see "Publishing" above.
 
+## After publishing
+
 `cobalt_lint` becomes installable the normal way — just the `plugins:` entry.
 Until then the analysis server cannot find it, because it resolves plugins from
 pub.dev rather than from the consumer's pubspec, which is why
 `compat/external_consumer/analysis_options.yaml` names local paths. Drop that
 block once the packages are live, and the stand starts proving the real
 installation path too.
+
+## Major
+
+A major is for a change the table in "What breaks" says cannot ship in a minor. What it removes is
+already deprecated in a 1.x minor, with its replacement named in the message, so users can move
+before it lands. [MIGRATION.md](MIGRATION.md#from-1x-to-20) is what they read; this is what the
+release takes.
+
+### The `1.x` branch
+
+Before the first breaking commit reaches `main`, branch `1.x` from the last 1.x tag:
+
+```bash
+git branch 1.x vX.Y.Z
+git push origin 1.x
+```
+
+If `1.x` already exists, left over from a patch of an older minor (below), that command fails, and
+the branch is not rewritten either. Every fix and changelog entry of that patch is in `main` by
+then, since a fix is made on each branch. Bring `1.x` up to the last 1.x tag through a pull
+request into `1.x`, from a branch that starts at the tag and keeps its tree:
+
+```bash
+git switch -c 1.x-to-vX.Y.Z vX.Y.Z
+git merge -s ours origin/1.x
+git diff vX.Y.Z
+```
+
+The last command prints nothing. If it prints anything, a fix of the old patch never reached
+`main`: bring it there first and start again. Once the pull request is merged, `1.x` holds exactly
+the last 1.x release.
+
+From then on `main` is 2.x, and `1.x` gets the fixes 1.x users still need. `ci` runs on pushes to
+both, and the `gate` job accepts a tag on either.
+
+A branch made from a tag older than 1.10.0, the first release with the gate, does not have what
+"Publishing" relies on. Its first commit brings these from `main`, or a tag on it publishes without
+those guarantees:
+
+- `.github/workflows/ci.yml`, which runs on pushes to `1.x`;
+- `.github/workflows/publish.yml`, with the `gate` job and `--latest=false`;
+- `tool/release_gate.sh`, which the `gate` job runs;
+- `tool/api.sh`, which compares with the newest release of the checkout's major, not with `latest`.
+
+`1.x` can also be opened before a major, for a patch of the previous minor while `main` already
+carries the next one (1.9.4 while `main` is 1.10.0): the `gate` job accepts a tag only on `main` or
+`1.x`. That works only until the next minor is published. After it, `tool/api.sh` compares the
+older patch with the newest release of the major, so 1.9.4 against 1.10.0 reports everything 1.10
+added as removed and fails, and `publish.yml` gives the "Latest" mark to the older patch, because it
+compares majors only. A fix that comes after the next minor is published ships as a patch of that
+minor, `X.(Y+1).Z`, from `main`.
+
+### `2.0.0-dev.N` in `main`
+
+The first commit of 2.0 in `main`, before any breaking one, is the version:
+
+```bash
+python3 tool/version.py 2.0.0-dev.1
+```
+
+It sets the fifteen versions, adds the `## 2.0.0-dev.1` headings, moves every internal `^1.…`
+constraint to `^2.0.0-dev.1` (`^2.0.0` does not accept a pre-release), and lists the `cobalt*`
+constraints in documents and examples that still name `^1.`, which you fix by hand. Only after this
+can a breaking change pass the `api` job: it fails a breaking change unless the version is a major
+step past the published one. Each later pre-release is `tool/version.py 2.0.0-dev.N` again.
+
+### Publishing a pre-release
+
+A pre-release goes out exactly like any release: tag `v2.0.0-dev.N` on `main`, approve the run. On
+pub.dev it reaches nobody on `^1.x`, so it is the safe place to find out that the release itself
+works before the step that cannot be undone. After `2.0.0-dev.1`, check each guard against what
+happened:
+
+1. **Lockstep** (`registered_packages_test`): every `cobalt*` constraint, dev dependencies
+   included, is of the major of its own package. A forgotten `^1.x` fails it before the tag.
+2. **The `api` job**: with no stable 2.x on pub.dev it compares with `latest`, and reports the
+   breaking changes without failing on them. On `1.x` it compares with the newest 1.x release.
+3. **`tool/api.sh` and the network**: a 404 means "not published yet"; any other failure stops
+   the job.
+4. **The `gate` job**: the tagged commit is on `origin/main`, and its `ci` push run is green.
+5. **The package lists** (`registered_packages_test`): `PUBLISH_ORDER` in `publish.yml` matches
+   "Order" above, and the lists in `tool/coverage.sh` and `tool/matrix.sh` match the packages. A
+   major that adds or removes a package changes all of them in one commit.
+
+Then confirm on pub.dev that all fifteen show `2.0.0-dev.N`, and on GitHub that its release is
+marked as a pre-release and the newest 1.x release keeps the "Latest" mark.
+
+### `2.0.0`
+
+```bash
+python3 tool/version.py 2.0.0
+```
+
+Within a major it moves only the constraints that name a pre-release, so every `^2.0.0-dev.N`
+becomes `^2.0.0`. That is too wide for the packages that read what is not API (see "Versioning"):
+from 2.0 on, `cobalt_generator` and `cobalt_lint` take one minor of `cobalt_analyzer`, and
+`cobalt_analyzer` one minor of `cobalt`, as `>=2.0.0 <2.1.0`. Today `tool/version.py` and the
+lockstep test read only the `^N.` form, so first teach both the `>=X.Y.0 <X.(Y+1).0` form, then
+narrow those constraints, then run the script. The **Breaking** list of each changelog is written by hand. The changelog of
+`2.0.0` and the README say how long 1.x is supported, as below, and `MIGRATION.md` loses its "not
+released yet" note. Then tag `v2.0.0` on `main`.
+
+### Supporting 1.x
+
+For six months after `2.0.0`, `1.x` gets fixes for serious bugs, and no new features. A fix there is
+a pull request into `1.x` that already carries `python3 tool/version.py 1.X.Y` and the changelog
+entry, and a tag on its merge commit, the head of that push. The `api` job compares it with the newest 1.x release, and the GitHub release is
+created with `--latest=false`, so it does not take the "Latest" mark from 2.x. A fix needed on both
+branches is made on each, not by merging one branch into the other.
 
 ## What `pana` can and cannot tell you before the first publish
 

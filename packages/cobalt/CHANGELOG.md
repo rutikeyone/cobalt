@@ -51,6 +51,13 @@
   and `registerAsyncFactory` into `cobalt.g.dart`, which `dart analyze`
   reports as `deprecated_member_use`. Update the generator to 1.10.0 and
   rebuild.
+- The package ships an agent skill,
+  `skills/cobalt-dependency-injection/SKILL.md`, for AI coding agents that
+  read the skills of a package: when to use Cobalt, both modes, lifetimes,
+  scopes and closing, `@CobaltInit` and `dependsOn`, tests, the common errors
+  and the names that replace the deprecated ones.
+- The pub.dev description says "scoped dependency injection and inversion of
+  control", and `ioc-container` is a new topic.
 
 ## 1.9.3
 
