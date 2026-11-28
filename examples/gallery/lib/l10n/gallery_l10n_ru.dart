@@ -211,7 +211,7 @@ class GalleryL10nRu extends GalleryL10n {
 
   @override
   String get asyncTransientPoint1 =>
-      'registerAsyncFactory или @cobaltTransient на классе с @CobaltInit строит новый экземпляр на каждый getAsync';
+      'registerAsyncTransient или @cobaltTransient на классе с @CobaltInit строит новый экземпляр на каждый getAsync';
 
   @override
   String get asyncTransientPoint2 =>

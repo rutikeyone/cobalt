@@ -1,7 +1,8 @@
 ## 1.10.0
 
-- No code changes in this package. Only the repository's release tooling
-  changed.
+- `cobaltShellRoute` is deprecated in favour of the `CobaltShellRoute`
+  constructor, which builds the same route. `lib/fix_data.yaml` lets
+  `dart fix --apply` rewrite each call.
 
 ## 1.9.3
 

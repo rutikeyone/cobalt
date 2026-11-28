@@ -584,7 +584,7 @@ final class CobaltRoot extends _i573.CobaltRootBuilder {
     );
     scope.registerLazySingleton<_i160.BuiltLog>(const _BuiltLogFactory());
     scope.registerLazySingleton<_i160.Ledger>(const _LedgerFactory());
-    scope.registerFactory<_i160.Receipt>(const _ReceiptFactory());
+    scope.registerTransient<_i160.Receipt>(const _ReceiptFactory());
     scope.registerAsyncSingleton<_i431.AuditSummary>(
       const _AuditSummaryFactory(),
       dependsOn: {const _i573.CobaltKey(_i604.AuditSink)},
@@ -629,11 +629,11 @@ final class CobaltRoot extends _i573.CobaltRootBuilder {
         const _i573.CobaltKey(_i720.AuditTrail),
       },
     );
-    scope.registerAsyncFactory<_i1062.Snapshot>(const _SnapshotFactory());
+    scope.registerAsyncTransient<_i1062.Snapshot>(const _SnapshotFactory());
     scope.registerLazyAsyncSingleton<_i768.ArchiveIndex>(
       const _ArchiveIndexFactory(),
     );
-    scope.registerFactory<_i1031.Report>(const _ReportFactory());
+    scope.registerTransient<_i1031.Report>(const _ReportFactory());
     scope.decorate<_i530.Database>(
       const _AuditedDatabaseDecorator(),
       debugLabel: 'AuditedDatabase',

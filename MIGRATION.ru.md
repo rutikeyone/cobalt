@@ -38,13 +38,13 @@ GetIt.I.registerSingleton<Database>(app.get<Database>());
 
 | get_it | Cobalt |
 |---|---|
-| `registerFactory<T>(() => T())` | `registerFactory<T>(const TFactory())` |
+| `registerFactory<T>(() => T())` | `registerTransient<T>(const TFactory())` |
 | `registerSingleton<T>(instance)` | `registerSingleton<T>(instance)` |
 | `registerLazySingleton<T>(() => T())` | `registerLazySingleton<T>(const TFactory())` |
 | `registerSingletonAsync<T>(() async => …)` | `registerAsyncSingleton<T>(const TFactory())` |
 | `registerSingletonWithDependencies<T>(…, dependsOn: [A])` | `registerAsyncSingleton<T>(…, dependsOn: {CobaltKey(A)})` |
 | `registerLazySingletonAsync<T>(() async => …)` | `registerLazyAsyncSingleton<T>(const TFactory())` |
-| `registerFactoryAsync<T>(() async => …)` | `registerAsyncFactory<T>(const TFactory())`, читается через `getAsync` |
+| `registerFactoryAsync<T>(() async => …)` | `registerAsyncTransient<T>(const TFactory())`, читается через `getAsync` |
 | `registerFactoryParam<T, P, void>((p, _) => …)` | `registerParamFactory<T, P>(const TFactory())` |
 | `registerFactoryParamAsync<T, P, void>((p, _) async => …)` | `registerAsyncParamFactory<T, P>(const TFactory())`, read with `getAsyncWithParam` |
 | `getIt<T>()` / `getIt.get<T>()` | `scope.get<T>()` |
@@ -287,6 +287,24 @@ class CounterCubit extends Cubit<int> with CobaltBloc {}
    аннотациями по одному файлу за раз.
 
 Шаг 7 намеренно последний. Генерация — это удобство поверх рантайма, которому вы уже должны доверять.
+
+## Внутри 1.x: имена 1.10
+
+В 1.10 несколько членов переименованы; ничего не перестаёт компилироваться, старые имена уйдут в
+2.0:
+
+- `registerFactory` → `registerTransient`, `registerAsyncFactory` → `registerAsyncTransient`;
+- `debugResolve`, `debugResolveAsync`, `debugResolveWithParamAsync` → `resolveKey`,
+  `resolveKeyAsync`, `resolveKeyWithParamAsync`; `debugResolveWithParam` →
+  `await resolveKeyWithParamAsync(...)`, руками;
+- `cobaltShellRoute(...)` → `CobaltShellRoute(...)`.
+
+`dart fix --apply` выполняет эти переименования, кроме `debugResolveWithParam`.
+
+Обновляйте `cobalt_generator` вместе с `cobalt`. Генератор 1.9 рядом с ядром 1.10 по-прежнему пишет
+в `cobalt.g.dart` `registerFactory` и `registerAsyncFactory`, а `dart analyze` сообщает об этом как
+о `deprecated_member_use`, и с `--fatal-infos` падает. Поднимите генератор до 1.10 и снова запустите
+`dart run build_runner build`.
 
 ## С Cobalt 0.x на 1.0
 

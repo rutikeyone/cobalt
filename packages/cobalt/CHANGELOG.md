@@ -24,6 +24,33 @@
 - `CobaltNotReadyError` says the key "was requested before init() had
   built it" instead of "before init()": it is also thrown during `init()`,
   when a build reads an async singleton of its own level.
+- `registerTransient` and `registerAsyncTransient` replace `registerFactory`
+  and `registerAsyncFactory`, named after the lifetime like the other
+  registrations. The old names delegate to the new ones, are deprecated and
+  go in 2.0.
+- `resolveKey`, `resolveKeyAsync` and `resolveKeyWithParamAsync` resolve a
+  `CobaltKey` without naming its type, as stable API. They replace
+  `debugResolve`, `debugResolveAsync` and `debugResolveWithParamAsync`,
+  which stay `@experimental` and are deprecated. `debugResolveWithParam`
+  is deprecated too, in favour of `resolveKeyWithParamAsync`.
+- `CobaltOverride.asyncSingleton` (with `dependsOn` and `dispose`),
+  `CobaltOverride.lazyAsync` and `CobaltOverride.asyncTransient` replace an
+  async registration with a double the scope builds. The last two are built
+  only by `getAsync`, so they cannot replace a dependency a consumer reads
+  with `get` at startup.
+- `lib/fix_data.yaml`: `dart fix --apply` renames `registerFactory`,
+  `registerAsyncFactory`, `debugResolve`, `debugResolveAsync`,
+  `debugResolveWithParamAsync` and `debugDescribeTree`, also when
+  `CobaltScope` is imported through `cobalt_flutter` or `cobalt_go_router`.
+- `layeredTopologicalSort` and `CobaltDependenciesOf` are deprecated: they
+  were public for the generator and the lint plugin, which now reach the
+  sort through `cobalt_analyzer`.
+- The deprecation messages of `debugRegistrationsOf`, `debugAdopted` and
+  `debugHooks` say that their replacements return other types.
+- A `cobalt_generator` 1.9 next to this release writes `registerFactory`
+  and `registerAsyncFactory` into `cobalt.g.dart`, which `dart analyze`
+  reports as `deprecated_member_use`. Update the generator to 1.10.0 and
+  rebuild.
 
 ## 1.9.3
 

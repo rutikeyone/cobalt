@@ -55,7 +55,7 @@
   "lazyAsyncReady": "движок готов · инстанс {instance}",
   "asyncTransientTitle": "Async-транзиент",
   "asyncTransientTeaches": "То, что собирается с вводом-выводом и нужно каждому свежим, — отчёт по запросу.",
-  "asyncTransientPoint1": "registerAsyncFactory или @cobaltTransient на классе с @CobaltInit строит новый экземпляр на каждый getAsync",
+  "asyncTransientPoint1": "registerAsyncTransient или @cobaltTransient на классе с @CobaltInit строит новый экземпляр на каждый getAsync",
   "asyncTransientPoint2": "init() его не строит, а скоуп ни одного не удерживает — полученным владеет вызывающий",
   "asyncTransientPoint3": "Одновременные вызовы не делят сборку: два сразу — это две сборки",
   "asyncTransientPoint4": "get бросает CobaltAsyncTransientError с подсказкой про getAsync, а dependsOn не может его ждать",

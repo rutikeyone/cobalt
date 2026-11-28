@@ -141,25 +141,4 @@ void main() {
       expect(root.children, isEmpty);
     });
   });
-
-  group('the function spelling', () {
-    testWidgets('builds the very same type', (tester) async {
-      final built = cobaltShellRoute(
-        name: 'order',
-        scope: (_) => const TrackedScope('order'),
-        routes: [
-          GoRoute(
-            path: '/orders/:id/summary',
-            builder: (_, _) => const Probe(),
-          ),
-        ],
-      );
-
-      expect(built, isA<CobaltShellRoute>());
-
-      await run(tester, routerWith(built));
-
-      expect(find.text('scope:order'), findsOneWidget);
-    });
-  });
 }

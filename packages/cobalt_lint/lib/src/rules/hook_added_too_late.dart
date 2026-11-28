@@ -55,6 +55,9 @@ class _Visitor extends SimpleAstVisitor<void> {
     'getAsync',
     'getAllAsync',
     'getAsyncWithParam',
+    'resolveKey',
+    'resolveKeyAsync',
+    'resolveKeyWithParamAsync',
     'init',
     'warmUp',
   };

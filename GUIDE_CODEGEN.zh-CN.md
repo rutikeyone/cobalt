@@ -729,7 +729,9 @@ class SearchIndex implements AsyncInitializable {
 
 构造函数参数本身就是一条排序的边。当它取的是同一作用域的异步注册时，生成器会把那个键加进 `dependsOn`，
 所以上面的 `SearchIndex` 不用写也会等 `Database`。父作用域注册的依赖什么都不用做：父作用域在子作用域打开前已完成
-自己的 `init()`。替换依赖的 override 也不会让启动失败：作用域不等待被 override 替换的键。
+自己的 `init()`。替换依赖的 override 也不会让启动失败，只要它不做异步构建，或者是 `.asyncSingleton`：
+作用域不等待被 `.value` 替换的键，而对 `.asyncSingleton` 会像对原注册一样等待。用 `.lazyAsync` 或
+`.asyncTransient` 替换这样的依赖会让启动失败，因为生成的使用方用同步的 `get` 读取它。
 
 手写的 `dependsOn` 是排序的边，不是注入，并会与推导出的边合并。只为排序、没有对应注入时手写它，以及生成器不处理的
 三种情况：
@@ -802,7 +804,7 @@ class Report implements AsyncInitializable {
 final report = await scope.getAsync<Report>();
 ```
 
-在返回 `Future` 的模块成员上，同样写 `@cobaltTransient`。生成器用 `registerAsyncFactory` 注册它，
+在返回 `Future` 的模块成员上，同样写 `@cobaltTransient`。生成器用 `registerAsyncTransient` 注册它，
 它的工厂对每个惰性依赖都通过 `getAsync` 等待。与惰性注册相同的三件事会让构建失败——同步或 eager 异步类注入它、
 它类型的 `@injected` 字段、以及指名它的 `dependsOn`——另外还有类本身上的两件：`lazy: true`，因为惰性注册是
 一个共享实例；`dependsOn`，因为它不是由 `init()` 构建的。`dispose:` 会像在任何瞬态上一样被拒绝。
@@ -1267,11 +1269,16 @@ final scope = await cobaltTestScope(
 `startCobalt(overrides: [...])` 接收同一个列表，`CobaltAppScope(overrides: () => [...])`
 接收一个每次启动都会调用的函数，这样重启拿到的不会是上一个图已经关闭的值——
 在应用里，这就是风味构建或调试菜单。`.value` 接收一个已经构建好的对象，
-`.lazy` 和 `.transient` 接收工厂，`CobaltParamOverride<T, P>` 接收参数化工厂。
+`.lazy` 和 `.transient` 接收工厂，`.asyncSingleton`、`.lazyAsync` 和 `.asyncTransient` 接收异步工厂，
+`CobaltParamOverride<T, P>` 接收参数化工厂。
 eager 单例会被生成为 `registerEagerSingleton`，所以被覆盖的那个根本不会被构建。
 
 覆盖从不静默：观察者会收到 `onRegistrationOverridden`，`overriddenKeys` 会列出被替换的键。
 写明类型参数——在列表里 Dart 会把它推断为 `Object`，作用域一创建就会拒绝这样的覆盖。
+
+`.asyncSingleton` 在 `init()` 期间构建，接收 `dependsOn` 和 `dispose`，所以 `@CobaltInit` 类的替身仍会等待它需要的东西。
+`.lazyAsync` 只由第一次 `getAsync` 构建，`.asyncTransient` 则由每一次构建：用它们替换使用方以同步 `get` 读取的依赖会让启动失败——
+那里请用 `.value` 或 `.asyncSingleton`。
 
 `CobaltScopeWidget`、scoped widget 以及每个持有流程的路由也接受 `overrides`——一个在每次创建其作用域时调用的函数。
 在 widget 测试里挂载单个界面并换上替身，用的就是它。它们替换的是这个作用域注册的内容；祖先拥有的键要在祖先上覆盖，

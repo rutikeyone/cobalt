@@ -224,7 +224,7 @@ a parent rebuild neither restarts it nor retries a failed one by itself — `ret
 `errorBuilder` the failure is rethrown during build. For a one-off await outside a builder,
 `context.cobaltAsync<T>()` reads through the nearest scope.
 
-An async factory (`registerAsyncFactory`) works with `CobaltAsyncBuilder` too: it shows `loading`
+An async factory (`registerAsyncTransient`) works with `CobaltAsyncBuilder` too: it shows `loading`
 while the instance is built, and each `retry` builds a new one, which the scope does not keep. The
 widget does not close it either: it suits a transient with nothing to release, and one that holds a
 resource has to be closed by the code that uses it.

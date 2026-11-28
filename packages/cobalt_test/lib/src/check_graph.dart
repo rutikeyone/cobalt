@@ -1,8 +1,3 @@
-// CobaltScope's debug* members are @experimental — outside semver, which newer
-// analyzers flag on every use from another package. Reading the graph through
-// them is what this file is for.
-// ignore_for_file: experimental_member_use
-
 import 'package:cobalt/cobalt.dart';
 import 'package:cobalt_test/src/cobalt_graph_report.dart';
 
@@ -63,8 +58,8 @@ Future<CobaltGraphReport> checkGraph(
 
     try {
       final instance = kind != null && kind.isAsync && !kind.isBuiltByInit
-          ? await scope.debugResolveAsync(key)
-          : scope.debugResolve(key);
+          ? await scope.resolveKeyAsync(key)
+          : scope.resolveKey(key);
       if (kind != null && !kind.isRetained && instance != null) {
         loose.add(instance);
       }
@@ -100,7 +95,7 @@ Future<CobaltGraphEntry> _resolveParam(
   List<Object> loose,
 ) async {
   try {
-    final instance = await scope.debugResolveWithParamAsync(key, param);
+    final instance = await scope.resolveKeyWithParamAsync(key, param);
     if (instance != null) loose.add(instance);
     return CobaltGraphEntry(key, CobaltGraphOutcome.resolved);
   } on Object catch (error) {

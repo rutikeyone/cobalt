@@ -94,13 +94,13 @@ void main() {
           name: 'eager',
         )
         ..registerLazySingleton<Logger>(const LoggerFactory())
-        ..registerFactory<ApiClient>(const ApiClientFactory())
+        ..registerTransient<ApiClient>(const ApiClientFactory())
         ..registerAsyncSingleton<SlowService>(const SlowFactory('db', 0))
         ..registerLazyAsyncSingleton<SlowService>(
           const SlowFactory('lazy', 0),
           name: 'lazy',
         )
-        ..registerAsyncFactory<SlowService>(
+        ..registerAsyncTransient<SlowService>(
           const SlowFactory('fresh', 0),
           name: 'fresh',
         )
@@ -235,7 +235,7 @@ void main() {
       final root = cobaltTestRoot()
         ..registerLazySingleton<Logger>(const LoggerFactory());
       final child = root.push('child')
-        ..registerFactory<ApiClient>(const ApiClientFactory());
+        ..registerTransient<ApiClient>(const ApiClientFactory());
       await child.dispose();
 
       expect(child.registrationOf(const CobaltKey(ApiClient)), isNull);
@@ -252,7 +252,7 @@ void main() {
       final preview = CobaltScope.previewRegistrations(
         _Graph(
           (scope) => scope
-            ..registerFactory<ApiClient>(const ApiClientFactory())
+            ..registerTransient<ApiClient>(const ApiClientFactory())
             ..registerEagerSingleton<Logger>(
               FnFactory((_) {
                 built++;

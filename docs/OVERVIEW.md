@@ -27,7 +27,7 @@ graph.
 | **Ownership and teardown** | the scope releases what it built, LIFO by **creation** order, best-effort with one deadline for the whole tree |
 | **Two-phase startup** | `@CobaltBootstrap` before the container exists, `@CobaltInit` inside it, both awaited before `start` returns |
 | **Lazy async singletons** | built by the first `getAsync`, not at startup — for something expensive that lives as long as the app but few screens want |
-| **Async transients** | `registerAsyncFactory`, or `@cobaltTransient` on an `@CobaltInit` class: every `getAsync` builds and awaits a new instance the scope does not keep |
+| **Async transients** | `registerAsyncTransient`, or `@cobaltTransient` on an `@CobaltInit` class: every `getAsync` builds and awaits a new instance the scope does not keep |
 | **Topological ordering** | async initializers are layered by Kahn's algorithm; independent branches run through `Future.wait`, a cycle fails the build naming the cycle |
 | **Property injection** | `late final` fields filled by a generated mixin, so a class with five collaborators has an empty constructor |
 | **Compile-time completeness** | a dependency nothing registers fails the build, naming every gap at once |
@@ -103,15 +103,25 @@ releases any minor could; since 1.0 none does. Three rules say what that covers:
   Anything you *implement* — factories, decorators, sinks, `Disposable` — gains members only in a
   major.
 
-Two things are outside these rules on purpose. `CobaltScope`'s `debugResolve…` members, which the
-inspector and `cobalt_test` resolve through, are marked `@experimental` and may change in a minor
-release; newer analyzers flag each use from another package with `experimental_member_use`, which is
-the point: ignore it where you mean it. And `cobalt_analyzer` is internal to the generator and the
-lint plugin: its API follows what they need, not semver; depend on them rather than on it.
+One thing is outside these rules on purpose: `cobalt_analyzer` is internal to the generator and the
+lint plugin. Its API follows what they need, not semver; depend on them rather than on it.
 
-The read-only `debug…` members (`debugKindOf`, `debugDescribeTree` and the rest) are not an
-exception: 1.2 deprecated them in favour of `registrationOf`, `describeTree()` and the rest of the
-inspection API, and like any deprecated member they stay unchanged through 1.x and go in 2.0.
+Resolving by key is stable API since 1.10: `resolveKey`, `resolveKeyAsync` and
+`resolveKeyWithParamAsync`, which the inspector and `cobalt_test` resolve through. The
+`@experimental` `debugResolve…` members they replace stay outside semver until they go.
+
+Deprecated, unchanged through 1.x, and gone in 2.0:
+
+- the read-only `debug…` members (`debugKindOf`, `debugDescribeTree` and the rest), deprecated in
+  1.2 in favour of `registrationOf`, `describeTree()` and the rest of the inspection API;
+- `registerFactory` and `registerAsyncFactory`, renamed `registerTransient` and
+  `registerAsyncTransient` in 1.10, and the `debugResolve…` members;
+- `cobaltShellRoute`, in favour of the `CobaltShellRoute` constructor;
+- what was public without being meant for applications: `layeredTopologicalSort`,
+  `CobaltDependenciesOf`, `CobaltScopedChild`, `CobaltWidgetScopeBuilder`,
+  `CobaltStatefulScopeBuilder`, `CobaltScopedStateChild` and the inspector's internal widgets.
+
+`dart fix --apply` rewrites the renames; the rest is changed by hand.
 
 Coming from an older 0.x release: [MIGRATION](../MIGRATION.md#from-cobalt-0x-to-10) lists every change
 that stops code compiling, and what to do about it.

@@ -28,7 +28,7 @@ import 'package:cobalt/src/factory/cobalt_async_param_factory.dart';
 import 'package:cobalt/src/factory/cobalt_described_factory.dart';
 import 'package:cobalt/src/factory/cobalt_factory.dart';
 import 'package:cobalt/src/factory/cobalt_param_factory.dart';
-import 'package:cobalt/src/graph/topological_sort.dart';
+import 'package:cobalt/src/graph/layered_levels.dart';
 import 'package:cobalt/src/hook/cobalt_hook.dart';
 import 'package:cobalt/src/hook/cobalt_hook_info.dart';
 import 'package:cobalt/src/key/cobalt_key.dart';
@@ -328,7 +328,10 @@ final class CobaltScope extends CobaltResolver {
   /// Experimental: not covered by semantic versioning, so it may change
   /// in a minor release; see Compatibility in the README.
   @experimental
-  @Deprecated('Use previewRegistrations(builder). Removed in 2.0.')
+  @Deprecated(
+    'Use previewRegistrations(builder), a list of CobaltRegistrationInfo '
+    'rather than a map. Removed in 2.0.',
+  )
   static Map<CobaltKey, CobaltRegistrationKind> debugRegistrationsOf(
     CobaltScopeBuilder builder,
   ) => {for (final info in previewRegistrations(builder)) info.key: info.kind};
@@ -349,7 +352,10 @@ final class CobaltScope extends CobaltResolver {
   /// Experimental: not covered by semantic versioning, so it may change
   /// in a minor release; see Compatibility in the README.
   @experimental
-  @Deprecated('Use adoptedTypes. Removed in 2.0.')
+  @Deprecated(
+    'Use adoptedTypes, which lists Type values rather than strings. '
+    'Removed in 2.0.',
+  )
   List<String> get debugAdopted =>
       List.unmodifiable([for (final type in adoptedTypes) '$type']);
 
@@ -359,7 +365,10 @@ final class CobaltScope extends CobaltResolver {
   /// Experimental: not covered by semantic versioning, so it may change
   /// in a minor release; see Compatibility in the README.
   @experimental
-  @Deprecated('Use hooks. Removed in 2.0.')
+  @Deprecated(
+    'Use hooks, which lists CobaltHookInfo rather than strings. '
+    'Removed in 2.0.',
+  )
   List<String> get debugHooks => [for (final hook in hooks) '$hook'];
 
   /// Resolves [key] without naming its type, or null when nothing registers it.
@@ -372,33 +381,47 @@ final class CobaltScope extends CobaltResolver {
   /// raises `CobaltNotReadyError`, a parameterized registration raises
   /// `CobaltError`, a cycle raises `CobaltCycleError`. Check [registrationOf] first
   /// rather than reading those apart afterwards.
-  ///
-  /// Experimental: not covered by semantic versioning, so it may change
-  /// in a minor release — see Compatibility in the README.
-  @experimental
-  Object? debugResolve(CobaltKey key) {
+  Object? resolveKey(CobaltKey key) {
     _assertUsable();
     final found = _lookup(key);
     if (found == null) return null;
     return found.scope._materialize(found.registration);
   }
 
-  /// [debugResolve] by way of [getAsync]: builds a lazy async registration
+  /// [resolveKey] by way of [getAsync]: builds a lazy async registration
   /// that is not built yet, and waits for an `init()` still in progress.
-  ///
-  /// Experimental: not covered by semantic versioning, so it may change
-  /// in a minor release — see Compatibility in the README.
-  @experimental
-  Future<Object?> debugResolveAsync(CobaltKey key) async {
+  Future<Object?> resolveKeyAsync(CobaltKey key) async {
     _assertUsable();
     final found = _lookup(key);
     if (found == null) return null;
     return found.scope._resolveAsync(found.registration);
   }
 
+  /// Resolves a parameterized [key] with [param], without naming its types,
+  /// by way of [getAsyncWithParam]: builds a parameterized registration, sync
+  /// or async, from [param] and waits for it.
+  ///
+  /// Returns null when nothing registers [key]. Throws `CobaltError` when the
+  /// registration is not parameterized, and `CobaltParamTypeError` when [param]
+  /// is not what its factory takes.
+  Future<Object?> resolveKeyWithParamAsync(CobaltKey key, Object param) {
+    _assertUsable();
+    final found = _lookup(key);
+    if (found == null) return Future.value();
+    return found.scope._resolveWithParamAsync(found.registration, param);
+  }
+
+  @experimental
+  @Deprecated('Use resolveKey. Removed in 2.0.')
+  Object? debugResolve(CobaltKey key) => resolveKey(key);
+
+  @experimental
+  @Deprecated('Use resolveKeyAsync. Removed in 2.0.')
+  Future<Object?> debugResolveAsync(CobaltKey key) => resolveKeyAsync(key);
+
   /// Resolves a parameterized [key] with [param], without naming its types.
   ///
-  /// The key-based twin of [getWithParam], for the same reason [debugResolve]
+  /// The key-based twin of [getWithParam], for the same reason [resolveKey]
   /// is the twin of [get]: a walk over [keys] has no type arguments to give.
   ///
   /// Returns null when nothing registers [key]. Throws `CobaltError` when the
@@ -408,6 +431,7 @@ final class CobaltScope extends CobaltResolver {
   /// Experimental: not covered by semantic versioning, so it may change
   /// in a minor release — see Compatibility in the README.
   @experimental
+  @Deprecated('Use resolveKeyWithParamAsync. Removed in 2.0.')
   Object? debugResolveWithParam(CobaltKey key, Object param) {
     _assertUsable();
     final found = _lookup(key);
@@ -444,20 +468,10 @@ final class CobaltScope extends CobaltResolver {
     });
   }
 
-  /// [debugResolveWithParam] by way of [getAsyncWithParam]: builds an async
-  /// parameterized registration from [param] and waits for it.
-  ///
-  /// Returns null when nothing registers [key].
-  ///
-  /// Experimental: not covered by semantic versioning, so it may change
-  /// in a minor release — see Compatibility in the README.
   @experimental
-  Future<Object?> debugResolveWithParamAsync(CobaltKey key, Object param) {
-    _assertUsable();
-    final found = _lookup(key);
-    if (found == null) return Future.value();
-    return found.scope._resolveWithParamAsync(found.registration, param);
-  }
+  @Deprecated('Use resolveKeyWithParamAsync. Removed in 2.0.')
+  Future<Object?> debugResolveWithParamAsync(CobaltKey key, Object param) =>
+      resolveKeyWithParamAsync(key, param);
 
   /// Renders this scope and everything under it, one line per scope: its
   /// name, its state and how many registrations it has.
@@ -758,7 +772,7 @@ final class CobaltScope extends CobaltResolver {
   ///
   /// The scope does not retain what it builds, so transient instances are the
   /// caller's to dispose.
-  void registerFactory<T extends Object>(
+  void registerTransient<T extends Object>(
     CobaltFactory<T> factory, {
     String? name,
   }) {
@@ -771,6 +785,12 @@ final class CobaltScope extends CobaltResolver {
       ),
     );
   }
+
+  @Deprecated('Use registerTransient. Removed in 2.0.')
+  void registerFactory<T extends Object>(
+    CobaltFactory<T> factory, {
+    String? name,
+  }) => registerTransient<T>(factory, name: name);
 
   /// Registers an already-built [value] as the single instance of [T].
   ///
@@ -937,7 +957,7 @@ final class CobaltScope extends CobaltResolver {
 
   /// Registers [T] so every [getAsync] builds a new instance asynchronously.
   ///
-  /// The async counterpart of [registerFactory]: for something whose
+  /// The async counterpart of [registerTransient]: for something whose
   /// construction awaits I/O and that each caller wants fresh — a query that
   /// opens its own connection, a report assembled on request. The scope does
   /// not retain what it builds, so the caller owns it and closes it.
@@ -947,7 +967,7 @@ final class CobaltScope extends CobaltResolver {
   /// single instance for `init()` to wait for — and throws
   /// `CobaltDependsOnError` if it does. A synchronous [get] throws
   /// `CobaltAsyncTransientError`.
-  void registerAsyncFactory<T extends Object>(
+  void registerAsyncTransient<T extends Object>(
     CobaltAsyncFactory<T> factory, {
     String? name,
   }) {
@@ -960,6 +980,12 @@ final class CobaltScope extends CobaltResolver {
       ),
     );
   }
+
+  @Deprecated('Use registerAsyncTransient. Removed in 2.0.')
+  void registerAsyncFactory<T extends Object>(
+    CobaltAsyncFactory<T> factory, {
+    String? name,
+  }) => registerAsyncTransient<T>(factory, name: name);
 
   /// Refuses an async registration that phase 1 can no longer build.
   ///
@@ -1306,7 +1332,7 @@ final class CobaltScope extends CobaltResolver {
     if (pending.isNotEmpty) {
       final byKey = {for (final r in pending) r.key: r};
       _assertDependsOnCanBeWaitedFor(pending, byKey);
-      final levels = layeredTopologicalSort<AsyncSingletonRegistration>(
+      final levels = sortIntoLevels<AsyncSingletonRegistration>(
         pending,
         (r) => [for (final dep in r.dependsOn) ?byKey[dep]],
         labelOf: (r) => r.key.toString(),

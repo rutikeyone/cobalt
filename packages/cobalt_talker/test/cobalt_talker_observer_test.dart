@@ -206,7 +206,7 @@ void main() {
       final root = cobaltTestRoot(
         name: 'app',
         observers: [CobaltTalkerObserver(talker, verbose: true)],
-      )..registerFactory<Marker>(FnFactory((_) => Marker()));
+      )..registerTransient<Marker>(FnFactory((_) => Marker()));
 
       root.get<Marker>();
 

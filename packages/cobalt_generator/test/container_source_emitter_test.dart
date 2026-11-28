@@ -76,7 +76,7 @@ void main() {
       ]);
 
       expect(registrationsOf(source).map((l) => l.split('<').first).toSet(), {
-        'scope.registerFactory',
+        'scope.registerTransient',
         'scope.registerLazySingleton',
         'scope.registerEagerSingleton',
       });

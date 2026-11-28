@@ -76,7 +76,7 @@ void main() {
       );
     });
 
-    /// The point of the whole design. `debugResolve` builds what it resolves,
+    /// The point of the whole design. `resolveKey` builds what it resolves,
     /// so an inspector that resolved rows in order to display them would
     /// create objects nobody asked for and log its own noise.
     testWidgets('every scope keeps its counts at the right edge', (

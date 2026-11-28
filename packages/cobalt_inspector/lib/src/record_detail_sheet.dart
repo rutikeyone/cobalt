@@ -16,6 +16,7 @@ import 'package:flutter/services.dart';
 /// the parts you need once a line has caught your eye, and they are the parts
 /// worth copying somewhere else — so the sheet offers that rather than leaving
 /// you to retype a stack trace.
+@Deprecated('Not meant for applications. Removed in 2.0.')
 class RecordDetailSheet extends StatelessWidget {
   /// Shows [entry].
   const RecordDetailSheet({required this.entry, super.key});

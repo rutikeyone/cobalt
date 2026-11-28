@@ -254,16 +254,12 @@ void main() {
         CobaltRegistrationKind.asyncParameterized,
       );
       expect(
-        await scope.debugResolveWithParamAsync(key, 9),
+        await scope.resolveKeyWithParamAsync(key, 9),
         isA<Document>().having((d) => d.id, 'id', 9),
       );
       expect(
-        await scope.debugResolveWithParamAsync(const CobaltKey(Index), 9),
+        await scope.resolveKeyWithParamAsync(const CobaltKey(Index), 9),
         isNull,
-      );
-      expect(
-        () => scope.debugResolveWithParam(key, 9),
-        throwsA(isA<CobaltAsyncParamError>()),
       );
     });
   });

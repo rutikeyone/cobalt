@@ -320,11 +320,11 @@ that may be the very instance it was handed.
 ## Async transients
 
 `@cobaltTransient` on an `@CobaltInit` class — or on a module member returning a `Future` — makes an
-async transient: the factory implements `CobaltAsyncFactory`, constructs, awaits `init()`, awaits any
-lazy dependency through `getAsync`, and is registered with `registerAsyncFactory`. Every `getAsync`
-builds a new one and the scope keeps none. Only a class whose own factory is awaited — lazy, async
-parameterized or another async transient — may inject it; a `dependsOn` naming it, `lazy: true`,
-`dependsOn` or a `dispose:` on it are build errors.
+async transient: the factory implements `CobaltAsyncFactory`, constructs, awaits `init()`, awaits
+any lazy dependency through `getAsync`, and is registered with `registerAsyncTransient`. Every
+`getAsync` builds a new one and the scope keeps none. Only a class whose own factory is awaited —
+lazy, async parameterized or another async transient — may inject it; a `dependsOn` naming it,
+`lazy: true`, `dependsOn` or a `dispose:` on it are build errors.
 
 ## Values the call site supplies
 

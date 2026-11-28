@@ -193,7 +193,7 @@ class GalleryL10nKo extends GalleryL10n {
 
   @override
   String get asyncTransientPoint1 =>
-      'registerAsyncFactory, 또는 @CobaltInit 클래스에 붙인 @cobaltTransient는 getAsync마다 새로 빌드합니다';
+      'registerAsyncTransient, 또는 @CobaltInit 클래스에 붙인 @cobaltTransient는 getAsync마다 새로 빌드합니다';
 
   @override
   String get asyncTransientPoint2 =>

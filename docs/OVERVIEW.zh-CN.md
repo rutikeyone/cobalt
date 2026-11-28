@@ -27,7 +27,7 @@
 | **所有权与销毁** | 作用域释放它构建的东西，按**创建**顺序倒序，尽力而为，整棵树共用一个截止时间 |
 | **两阶段启动** | `@CobaltBootstrap` 在容器存在之前，`@CobaltInit` 在容器内部，`start` 返回前两者都已完成 |
 | **惰性异步单例** | 由第一次 `getAsync` 构建，而不是在启动时——适合开销大、与应用同寿、却只有少数界面需要的对象 |
-| **异步瞬态** | `registerAsyncFactory`，或在 `@CobaltInit` 类上加 `@cobaltTransient`：每次 `getAsync` 都构建并等待一个新实例，作用域不持有它 |
+| **异步瞬态** | `registerAsyncTransient`，或在 `@CobaltInit` 类上加 `@cobaltTransient`：每次 `getAsync` 都构建并等待一个新实例，作用域不持有它 |
 | **拓扑排序** | 异步初始化器按 Kahn 算法分层；互不相关的分支通过 `Future.wait` 并行，出现环则构建失败并指出这个环 |
 | **属性注入** | `late final` 字段由生成的 mixin 填充，于是有五个协作对象的类拥有一个空构造函数 |
 | **编译期完整性** | 没有人注册的依赖会让构建失败，并一次性点出所有缺口 |
@@ -97,13 +97,23 @@ CI 的 `verify` job 在 Flutter 3.38.9 上运行全部检查，`forward` 则在 
   （`onInstanceBuilt` 就是这样加入的；`CobaltHook` 也是这样设计的）。你*实现*的东西——工厂、装饰器、日志接收器、`Disposable`——
   只会在主版本中新增成员。
 
-有两样东西被有意排除在这些规则之外。`CobaltScope` 的 `debugResolve…` 成员是检查器和 `cobalt_test` 进行解析的途径，
-标注了 `@experimental`，可能在次版本中变化；较新的分析器会在其他包每次使用它们时报告 `experimental_member_use`，
-这正是用意：在有意使用的地方忽略即可。`cobalt_analyzer` 是生成器和 lint 插件的内部包：它的 API 跟随二者的需要，而不是
+有一样东西被有意排除在这些规则之外：`cobalt_analyzer` 是生成器和 lint 插件的内部包。它的 API 跟随二者的需要，而不是
 semver；请依赖它们，而不是它。
 
-只读的 `debug…` 成员（`debugKindOf`、`debugDescribeTree` 等）不属于例外：1.2 已将它们弃用，改用 `registrationOf`、
-`describeTree()` 及其余检查 API；和任何弃用成员一样，它们在整个 1.x 中保持不变，并将在 2.0 中移除。
+自 1.10 起，按键解析属于稳定 API：`resolveKey`、`resolveKeyAsync` 和 `resolveKeyWithParamAsync`，检查器和
+`cobalt_test` 都通过它们解析。被它们取代的 `@experimental` 成员 `debugResolve…` 在移除之前仍不受 semver 约束。
+
+已弃用、在整个 1.x 中保持不变、并将在 2.0 中移除的有：
+
+- 只读的 `debug…` 成员（`debugKindOf`、`debugDescribeTree` 等），自 1.2 起弃用，改用 `registrationOf`、
+  `describeTree()` 及其余检查 API；
+- `registerFactory` 和 `registerAsyncFactory`，在 1.10 中更名为 `registerTransient` 和
+  `registerAsyncTransient`，以及 `debugResolve…` 成员；
+- `cobaltShellRoute`，改用 `CobaltShellRoute` 构造函数；
+- 公开但并非供应用使用的东西：`layeredTopologicalSort`、`CobaltDependenciesOf`、`CobaltScopedChild`、
+  `CobaltWidgetScopeBuilder`、`CobaltStatefulScopeBuilder`、`CobaltScopedStateChild` 以及检查器的内部组件。
+
+`dart fix --apply` 会完成这些改名；其余的需要手动修改。
 
 从更早的 0.x 升级：[MIGRATION](../MIGRATION.zh-CN.md#从-cobalt-0x-到-10) 列出了每个会让代码无法编译的变化，以及如何处理。
 

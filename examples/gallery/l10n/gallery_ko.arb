@@ -55,7 +55,7 @@
   "lazyAsyncReady": "엔진 준비됨 · 인스턴스 {instance}",
   "asyncTransientTitle": "비동기 트랜지언트",
   "asyncTransientTeaches": "I/O로 빌드되고 호출자마다 새것이 필요한 객체. 요청할 때마다 만드는 보고서처럼.",
-  "asyncTransientPoint1": "registerAsyncFactory, 또는 @CobaltInit 클래스에 붙인 @cobaltTransient는 getAsync마다 새로 빌드합니다",
+  "asyncTransientPoint1": "registerAsyncTransient, 또는 @CobaltInit 클래스에 붙인 @cobaltTransient는 getAsync마다 새로 빌드합니다",
   "asyncTransientPoint2": "init()은 이를 빌드하지 않고 스코프도 보유하지 않습니다. 받은 것은 호출자가 소유합니다",
   "asyncTransientPoint3": "동시에 한 호출은 빌드를 공유하지 않습니다. 동시에 두 번이면 빌드도 두 번입니다",
   "asyncTransientPoint4": "get은 getAsync를 안내하는 CobaltAsyncTransientError를 던지고, dependsOn은 이를 기다릴 수 없습니다",

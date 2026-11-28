@@ -112,7 +112,7 @@ void main() {
 
     test('self dependency is caught', () {
       final scope = cobaltTestRoot()
-        ..registerFactory<SelfHungry>(const SelfHungryFactory());
+        ..registerTransient<SelfHungry>(const SelfHungryFactory());
 
       expect(() => scope.get<SelfHungry>(), throwsA(isA<CobaltCycleError>()));
     });

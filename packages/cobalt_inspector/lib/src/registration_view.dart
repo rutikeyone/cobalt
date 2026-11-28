@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 /// registers and, through `registrationOf`, how long each one lives. Reading it
 /// costs nothing and builds nothing.
 @immutable
+@Deprecated('Not meant for applications. Removed in 2.0.')
 class RegistrationView {
   /// Describes [key] as seen from a scope.
   const RegistrationView({

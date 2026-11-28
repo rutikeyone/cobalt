@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 /// Filtered by family and by text, and pausable — the graph does not stop
 /// because a screen is open, and a list that reorders under a finger cannot be
 /// read. Pausing withholds the repaint, never the record.
+@Deprecated('Not meant for applications. Removed in 2.0.')
 class EventLogView extends StatefulWidget {
   /// Reads from [log].
   const EventLogView({required this.log, super.key});

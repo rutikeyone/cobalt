@@ -79,11 +79,11 @@ void main() {
     );
   });
 
-  testWidgets('the function form passes them on too', (tester) async {
+  testWidgets('a flow without an identity passes them on too', (tester) async {
     final router = GoRouter(
       initialLocation: '/a',
       routes: [
-        cobaltShellRoute(
+        CobaltShellRoute(
           name: 'flow',
           scope: (_) => const TrackedScope('real'),
           overrides: doubleFor,

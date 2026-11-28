@@ -113,11 +113,15 @@ Lockstep is the whole policy, including the awkward cases:
 - **The dependency constraint between our own packages stays exact-major**
   (`^X.Y.0`), never `>=X <Z`. Widening it is the same trap in slower motion.
 - **Narrower still where the API is not stable.** `^X.Y.0` holds between
-  stable APIs. A package that reads `cobalt_analyzer` or `@experimental`
-  members — `cobalt_generator` and `cobalt_lint` on `cobalt_analyzer`,
-  `cobalt_test` and `cobalt_inspector` on `cobalt` — will take one minor,
-  `>=X.Y.0 <X.(Y+1).0`, from 2.0 on: those members may change in a minor, so
+  stable APIs. A package that reads what is not API — `cobalt_generator` and
+  `cobalt_lint` on `cobalt_analyzer`, `cobalt_analyzer` on the files of
+  `cobalt` it exports (`src/graph/layered_levels.dart` and
+  `src/graph/topological_sort.dart`) — will take one minor,
+  `>=X.Y.0 <X.(Y+1).0`, from 2.0 on: what it reads may change in a minor, so
   a wider constraint lets pub pair versions that do not compile together.
+  Until then, through 1.x, those two files of `cobalt` are not moved or
+  renamed: `cobalt_analyzer` 1.10 next to a later `cobalt` 1.x would not
+  compile.
 
 Through the 0.x releases, `0.x` majors meant `0.x` — a breaking change bumped
 the minor, so `^0.1.0` already refused `0.2.0`. Since 1.0.0 the rule above
@@ -152,8 +156,8 @@ Semver, with three decisions about the cases semver leaves open. The Compatibili
 | factories, `CobaltDecorator`, `CobaltScopeBuilder`, `CobaltBootstrapStep`, `CobaltLogSink`, `CobaltErrorSink`, `Disposable`, `AsyncDisposable`, `AsyncInitializable`, `CobaltInjectable` | implement | `interface` | **major** | — |
 | `CobaltOverride` and its subtypes | construct | `interface` / `final` | major | new named constructor |
 | `CobaltRegistrationKind`, `CobaltEventKind`, `CobaltDisposeStage`, `CobaltLogLevel`, `CobaltScopeState` | read | `enum` | **minor** — a new value | new getter |
-| `CobaltScope.debugResolve*` members | read (inspector, `cobalt_test`) | `@experimental` | anything, not covered | - |
-| read-only `CobaltScope.debug*` members (`debugKindOf`, `debugDescribeTree` and the rest) | read | `@Deprecated` | removed in 2.0, kept unchanged until then | - |
+| `CobaltScope.debugResolve*` members | read | `@experimental`, `@Deprecated` since 1.10 in favour of `resolveKey*` | anything, not covered; removed in 2.0 | - |
+| deprecated members: read-only `CobaltScope.debug*` (`debugKindOf`, `debugDescribeTree` and the rest), `registerFactory`, `registerAsyncFactory`, `cobaltShellRoute`, and what is public without being meant for applications (`layeredTopologicalSort`, `CobaltScopedChild`, the inspector's internal widgets and the rest) | use | `@Deprecated` | removed in 2.0, kept unchanged until then | - |
 | everything in `cobalt_analyzer` | the generator and the lint plugin | internal package | anything — not covered | — |
 
 A new enum value breaks an exhaustive `switch` in user code; it is minor anyway, because the

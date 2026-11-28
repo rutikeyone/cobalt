@@ -108,7 +108,7 @@ void main() {
 
     test('transient instances are not owned by the scope', () async {
       final scope = cobaltTestRoot()
-        ..registerFactory<Leaf>(const LeafFactory());
+        ..registerTransient<Leaf>(const LeafFactory());
 
       scope.get<Leaf>();
       await scope.dispose();

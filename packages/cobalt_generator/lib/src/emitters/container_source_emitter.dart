@@ -319,7 +319,7 @@ class ContainerSourceEmitter {
     final byKey = _groupByKey(injectables);
     final decoratorsByTarget = _decoratorsByTarget(decorators, keysByType);
 
-    final levels = layeredTopologicalSort<CobaltInjectableClass>(
+    final levels = sortIntoLevels<CobaltInjectableClass>(
       injectables,
       (declaration) => [
         for (final dependency in _dependenciesOf(declaration))

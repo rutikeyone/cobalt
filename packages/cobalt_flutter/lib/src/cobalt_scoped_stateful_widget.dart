@@ -1,5 +1,3 @@
-// ignore_for_file: deprecated_member_use_from_same_package
-
 import 'package:cobalt/cobalt.dart';
 import 'package:cobalt_flutter/src/cobalt_scope_widget.dart';
 import 'package:flutter/widgets.dart';
@@ -87,6 +85,7 @@ abstract class CobaltScopedState<W extends CobaltScopedStatefulWidget>
 }
 
 /// Adapts a [CobaltScopedStatefulWidget] to [CobaltScopeBuilder].
+@Deprecated('Not meant for applications. Removed in 2.0.')
 final class CobaltStatefulScopeBuilder implements CobaltScopeBuilder {
   /// Wraps [widget] so its `registerScope` can be passed as a builder.
   const CobaltStatefulScopeBuilder(this.widget);
@@ -99,6 +98,7 @@ final class CobaltStatefulScopeBuilder implements CobaltScopeBuilder {
 }
 
 /// Renders a [CobaltScopedState]'s content below its scope.
+@Deprecated('Not meant for applications. Removed in 2.0.')
 final class CobaltScopedStateChild extends StatelessWidget {
   /// Renders the content of [owner].
   const CobaltScopedStateChild(this.owner, {super.key});

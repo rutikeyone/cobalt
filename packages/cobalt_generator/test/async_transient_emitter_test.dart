@@ -43,12 +43,12 @@ void main() {
       );
     });
 
-    test('is registered with registerAsyncFactory', () {
+    test('is registered with registerAsyncTransient', () {
       expect(
         source,
         matches(
           RegExp(
-            r'scope\.registerAsyncFactory<_i\d+\.Report>\(\s*'
+            r'scope\.registerAsyncTransient<_i\d+\.Report>\(\s*'
             r'const _ReportFactory\(\),?\s*\);',
           ),
         ),
@@ -99,7 +99,7 @@ void main() {
 
       expect(
         member,
-        matches(RegExp(r'scope\.registerAsyncFactory<_i\d+\.Connection>')),
+        matches(RegExp(r'scope\.registerAsyncTransient<_i\d+\.Connection>')),
       );
     });
   });

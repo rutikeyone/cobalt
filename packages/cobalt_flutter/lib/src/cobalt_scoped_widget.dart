@@ -64,6 +64,7 @@ abstract class CobaltScopedWidget extends StatelessWidget {
 ///
 /// An object rather than a closure, so nothing is captured beyond the widget
 /// itself and the builder compares by the widget it wraps.
+@Deprecated('Not meant for applications. Removed in 2.0.')
 final class CobaltWidgetScopeBuilder implements CobaltScopeBuilder {
   /// Wraps [widget] so its `registerScope` can be passed as a builder.
   const CobaltWidgetScopeBuilder(this.widget);
@@ -76,6 +77,7 @@ final class CobaltWidgetScopeBuilder implements CobaltScopeBuilder {
 }
 
 /// Renders a [CobaltScopedWidget]'s content below its scope.
+@Deprecated('Not meant for applications. Removed in 2.0.')
 final class CobaltScopedChild extends StatelessWidget {
   /// Renders the content of [owner].
   const CobaltScopedChild(this.owner, {super.key});

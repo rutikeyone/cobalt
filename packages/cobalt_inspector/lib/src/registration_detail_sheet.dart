@@ -1,8 +1,3 @@
-// CobaltScope's debug* members are @experimental — outside semver, which newer
-// analyzers flag on every use from another package. Reading the graph through
-// them is what this file is for.
-// ignore_for_file: experimental_member_use
-
 import 'package:cobalt_flutter/cobalt_flutter.dart';
 import 'package:cobalt_inspector/src/l10n/build_time_strings.dart';
 import 'package:cobalt_inspector/src/build_time.dart';
@@ -168,7 +163,7 @@ class _RegistrationDetailSheetState extends State<RegistrationDetailSheet> {
 
   Future<void> _build() async {
     try {
-      final instance = await widget.scope.debugResolveAsync(
+      final instance = await widget.scope.resolveKeyAsync(
         widget.registration.key,
       );
       if (!mounted) return;

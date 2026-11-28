@@ -1,7 +1,8 @@
 ## 1.10.0
 
-- No code changes in this package. Only the repository's release tooling
-  changed.
+- Exports `sortIntoLevels`, the graph sort the generator and the lint
+  plugin use, in place of `layeredTopologicalSort`, which stays exported
+  for their 1.9 releases. Depends on `cobalt` ^1.10.0.
 
 ## 1.9.3
 

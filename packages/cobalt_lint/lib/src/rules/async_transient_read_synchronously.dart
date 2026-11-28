@@ -20,7 +20,7 @@ import 'package:analyzer/error/error.dart';
 ///
 /// The registrations come from the package-wide [CobaltRegistrationIndex], so
 /// only what the package declares with annotations is known. A registration
-/// written by hand with `registerAsyncFactory` is not, and is not reported.
+/// written by hand with `registerAsyncTransient` is not, and is not reported.
 class AsyncTransientReadSynchronously extends AnalysisRule {
   /// Creates the rule.
   AsyncTransientReadSynchronously()

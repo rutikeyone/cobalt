@@ -55,6 +55,6 @@ final class AsyncTransientScope implements CobaltScopeBuilder {
   @override
   void build(CobaltScope scope) {
     scope.registerSingleton<ReportDesk>(ReportDesk());
-    scope.registerAsyncFactory<Report>(const ReportFactory());
+    scope.registerAsyncTransient<Report>(const ReportFactory());
   }
 }

@@ -175,7 +175,7 @@ void main() {
             }),
           ),
         ],
-      )..registerFactory<Database>(FnFactory((_) => Database('real')));
+      )..registerTransient<Database>(FnFactory((_) => Database('real')));
 
       scope
         ..get<Database>()
@@ -301,6 +301,121 @@ void main() {
         expect(index.database.label, 'fake');
       },
     );
+
+    test(
+      'asyncSingleton builds in init after its dependsOn and is owned',
+      () async {
+        var realBuilt = 0;
+        final scope = cobaltTestRoot(
+          overrides: [
+            CobaltOverride<SearchIndex>.asyncSingleton(
+              AsyncFnFactory(
+                (resolver) async => SearchIndex(resolver.get<Database>()),
+              ),
+              dependsOn: {const CobaltKey(Database)},
+              dispose: (_) => recorder.record('index'),
+            ),
+          ],
+        );
+        scope
+          ..registerAsyncSingleton<Database>(
+            AsyncFnFactory((_) async {
+              await Future<void>.delayed(Duration.zero);
+              return Database('real');
+            }),
+          )
+          ..registerAsyncSingleton<SearchIndex>(
+            AsyncFnFactory((_) async {
+              realBuilt++;
+              return SearchIndex(Database('unused'));
+            }),
+          );
+
+        await scope.init();
+
+        expect(scope.get<SearchIndex>().database.label, 'real');
+        expect(realBuilt, 0);
+        expect(
+          scope.registrationOf(const CobaltKey(SearchIndex))?.kind,
+          CobaltRegistrationKind.asyncSingleton,
+        );
+
+        await scope.dispose();
+
+        expect(recorder.entries, ['index']);
+      },
+    );
+
+    test('lazyAsync builds once on the first getAsync and is owned', () async {
+      var built = 0;
+      final scope =
+          cobaltTestRoot(
+            overrides: [
+              CobaltOverride<Database>.lazyAsync(
+                AsyncFnFactory((_) async => Database('fake ${++built}')),
+                dispose: (database) => recorder.record(database.label),
+              ),
+            ],
+          )..registerLazyAsyncSingleton<Database>(
+            AsyncFnFactory((_) async => Database('real')),
+          );
+
+      await scope.init();
+      expect(built, 0);
+
+      final first = await scope.getAsync<Database>();
+
+      expect(first.label, 'fake 1');
+      expect(await scope.getAsync<Database>(), same(first));
+
+      await scope.dispose();
+
+      expect(recorder.entries, ['fake 1']);
+    });
+
+    test('asyncTransient builds on every getAsync and keeps nothing', () async {
+      var built = 0;
+      final scope =
+          cobaltTestRoot(
+            overrides: [
+              CobaltOverride<Database>.asyncTransient(
+                AsyncFnFactory((_) async => Database('fake ${++built}')),
+              ),
+            ],
+          )..registerAsyncTransient<Database>(
+            AsyncFnFactory((_) async => Database('real')),
+          );
+
+      expect((await scope.getAsync<Database>()).label, 'fake 1');
+      expect((await scope.getAsync<Database>()).label, 'fake 2');
+      expect(
+        () => scope.get<Database>(),
+        throwsA(isA<CobaltAsyncTransientError>()),
+      );
+    });
+
+    test('a named async override replaces only its name', () async {
+      final scope =
+          cobaltTestRoot(
+              overrides: [
+                CobaltOverride<Database>.lazyAsync(
+                  AsyncFnFactory((_) async => Database('fake')),
+                  name: 'cache',
+                ),
+              ],
+            )
+            ..registerLazyAsyncSingleton<Database>(
+              AsyncFnFactory((_) async => Database('real')),
+            )
+            ..registerLazyAsyncSingleton<Database>(
+              AsyncFnFactory((_) async => Database('real cache')),
+              name: 'cache',
+            );
+
+      expect((await scope.getAsync<Database>()).label, 'real');
+      expect((await scope.getAsync<Database>(name: 'cache')).label, 'fake');
+      expect(scope.overriddenKeys, {const CobaltKey(Database, name: 'cache')});
+    });
   });
 
   group('mistakes', () {
@@ -319,11 +434,12 @@ void main() {
     test('registering an overridden key twice is still a duplicate', () {
       final scope = cobaltTestRoot(
         overrides: [CobaltOverride<Database>.value(Database('fake'))],
-      )..registerFactory<Database>(FnFactory((_) => Database('one')));
+      )..registerTransient<Database>(FnFactory((_) => Database('one')));
 
       expect(
-        () =>
-            scope.registerFactory<Database>(FnFactory((_) => Database('two'))),
+        () => scope.registerTransient<Database>(
+          FnFactory((_) => Database('two')),
+        ),
         throwsA(isA<CobaltDuplicateRegistrationError>()),
       );
     });

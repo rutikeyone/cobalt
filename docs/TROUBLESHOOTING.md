@@ -71,7 +71,7 @@ with `get` before anything built it.
 
 ### CobaltAsyncTransientError
 
-`get` on an async transient — `registerAsyncFactory`, or `@cobaltTransient` on an `@CobaltInit`
+`get` on an async transient — `registerAsyncTransient`, or `@cobaltTransient` on an `@CobaltInit`
 class. It is built anew on every call, so every call has to be awaited.
 
 - Use `await scope.getAsync<T>()`, or `getAllAsync` for a list. The lint rule

@@ -1,7 +1,8 @@
 ## 1.10.0
 
-- No code changes in this package. Only the repository's release tooling
-  changed.
+- `expectGraphResolves` and `checkGraph` resolve through
+  `CobaltScope.resolveKey`, `resolveKeyAsync` and
+  `resolveKeyWithParamAsync`. Depends on `cobalt` ^1.10.0.
 
 ## 1.9.3
 

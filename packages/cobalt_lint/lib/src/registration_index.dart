@@ -90,7 +90,7 @@ class CobaltRegistrationIndex {
 
   /// One cycle in the graph, or null when there is none.
   ///
-  /// One, not all: `layeredTopologicalSort` reports the first loop it finds,
+  /// One, not all: `sortIntoLevels` reports the first loop it finds,
   /// and the generator shows the same one for the same graph. Reporting a
   /// different set than the build would make the two disagree about a question
   /// they answer identically.
@@ -291,7 +291,7 @@ class _IndexBuilder {
 
     List<String>? cycle;
     try {
-      layeredTopologicalSort<String>(
+      sortIntoLevels<String>(
         nodes,
         (node) => edges[node]!.where(nodes.contains),
         labelOf: (node) => node,

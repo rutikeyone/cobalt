@@ -185,7 +185,7 @@ void main() {
       () async {
         final recorder = DisposeRecorder();
         final scope = cobaltTestRoot()
-          ..registerFactory<Disposable>(recorder.factory('loose'));
+          ..registerTransient<Disposable>(recorder.factory('loose'));
 
         await checkGraph(scope);
 
@@ -198,7 +198,7 @@ void main() {
       () async {
         final recorder = DisposeRecorder();
         final scope = cobaltTestRoot()
-          ..registerAsyncFactory<Disposable>(
+          ..registerAsyncTransient<Disposable>(
             AsyncFnFactory((_) async => recorder.value('loose async')),
           );
 

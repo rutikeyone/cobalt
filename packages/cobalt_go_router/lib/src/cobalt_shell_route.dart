@@ -94,6 +94,7 @@ class CobaltShellRoute extends ShellRoute {
 ///
 /// Identical in every respect — it builds the same object. Prefer the class:
 /// it reads alongside `GoRoute` and `ShellRoute`, and it can be subclassed.
+@Deprecated('Use CobaltShellRoute. Removed in 2.0.')
 CobaltShellRoute cobaltShellRoute({
   required String name,
   required CobaltRouteScopeBuilder scope,

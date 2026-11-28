@@ -162,7 +162,7 @@ final class CobaltRoot extends _i573.CobaltRootBuilder {
       const _GreetingFactory(),
     );
     scope.registerLazySingleton<_i700.Repository>(const _RepositoryFactory());
-    scope.registerFactory<_i1015.CounterBloc>(const _CounterBlocFactory());
+    scope.registerTransient<_i1015.CounterBloc>(const _CounterBlocFactory());
     scope.registerLazyAsyncSingleton<_i761.Leaderboard>(
       const _LeaderboardFactory(),
     );

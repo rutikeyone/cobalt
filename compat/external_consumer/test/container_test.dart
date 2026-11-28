@@ -505,6 +505,22 @@ void main() {
         expect(overridden.get<AuditSummary>().isReady, isTrue);
       },
     );
+
+    test('a dependency the generator waits for, rebuilt by an async override, '
+        'still starts', () async {
+      final sink = AuditSink();
+      final overridden = await startCobalt(
+        overrides: [
+          CobaltOverride<AuditSink>.asyncSingleton(
+            AsyncFnFactory((_) async => sink),
+          ),
+        ],
+      );
+      addTearDown(overridden.dispose);
+
+      expect(overridden.get<AuditSummary>().sink, same(sink));
+      expect(overridden.get<AuditSummary>().isReady, isTrue);
+    });
   });
 
   group('the two modes in one graph', () {

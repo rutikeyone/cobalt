@@ -74,7 +74,7 @@ build_runner again.
 
 ### CobaltAsyncTransientError
 
-`get` у асинхронного транзиента — `registerAsyncFactory` или `@cobaltTransient` на классе с
+`get` у асинхронного транзиента — `registerAsyncTransient` или `@cobaltTransient` на классе с
 `@CobaltInit`. Он строится заново при каждом вызове, поэтому каждый вызов надо ждать.
 
 - Используйте `await scope.getAsync<T>()` или `getAllAsync` для списка. Правило линтера

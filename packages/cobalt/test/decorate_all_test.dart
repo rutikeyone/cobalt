@@ -48,7 +48,7 @@ void main() {
       FnFactory((_) => RealApi('auth')),
       name: 'auth',
     )
-    ..registerFactory<Api>(FnFactory((_) => RealApi('cdn')), name: 'cdn');
+    ..registerTransient<Api>(FnFactory((_) => RealApi('cdn')), name: 'cdn');
 
   group('wrapping every registration of a type', () {
     test('named and unnamed alike, whatever their lifetime', () {
@@ -108,7 +108,7 @@ void main() {
         ..registerLazyAsyncSingleton<Api>(
           AsyncFnFactory((_) async => RealApi('lazy')),
         )
-        ..registerAsyncFactory<Api>(
+        ..registerAsyncTransient<Api>(
           AsyncFnFactory((_) async => RealApi('fresh')),
           name: 'fresh',
         )

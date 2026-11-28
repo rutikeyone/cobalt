@@ -109,7 +109,7 @@ final class InspectorScope implements CobaltScopeBuilder {
     scope.registerSingleton<Settings>(Settings('stable'));
     scope.registerLazySingleton<Database>(const DatabaseFactory());
     scope.registerAsyncSingleton<SearchIndex>(const SearchIndexFactory());
-    scope.registerFactory<Query>(const QueryFactory());
+    scope.registerTransient<Query>(const QueryFactory());
     scope.registerParamFactory<Ticket, String>(const TicketFactory());
     scope.decorate<Query>(const QueryTracing());
   }

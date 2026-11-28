@@ -25,7 +25,7 @@ void main() {
       final scope = cobaltTestRoot()
         ..registerLazySingleton<Api>(const _LiveApiFactory())
         ..registerEagerSingleton<Api>(const _LiveApiFactory(), name: 'eager')
-        ..registerFactory<Api>(const _LiveApiFactory(), name: 'fresh');
+        ..registerTransient<Api>(const _LiveApiFactory(), name: 'fresh');
 
       for (final name in [null, 'eager', 'fresh']) {
         expect(
@@ -83,7 +83,7 @@ void main() {
               }),
               name: 'lazy',
             )
-            ..registerFactory<Step>(FnFactory((_) => Step())),
+            ..registerTransient<Step>(FnFactory((_) => Step())),
         ),
       );
 

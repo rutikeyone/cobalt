@@ -69,6 +69,9 @@ Navigator.of(context).push(
 
 It climbs from that scope to the root, so it shows the whole graph wherever it opens.
 
+`CreatedView`, `EventLogView`, `RecordDetailSheet`, `RegistrationView` and `ScopeTreeView` are the
+screen's own parts rather than API: they are deprecated since 1.10 and leave the public API in 2.0.
+
 ## Three views, and why they read different things
 
 **Tree** walks the live scopes. It is not rebuilt from events, because an event carries an
