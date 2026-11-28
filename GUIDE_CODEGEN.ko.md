@@ -775,7 +775,9 @@ class SearchIndex implements AsyncInitializable {
 생성자 매개변수는 그 자체로 순서를 정하는 간선입니다. 같은 스코프의 비동기 등록을 받으면 제너레이터가 그 키를
 `dependsOn`에 넣으므로, 위의 `SearchIndex`는 따로 적지 않아도 `Database`를 기다립니다. 부모 스코프가 등록한
 의존성에는 아무것도 필요 없습니다. 부모는 자식이 열리기 전에 자신의 `init()`을 마쳤습니다. 의존성을 바꾸는
-오버라이드도 시작을 깨뜨리지 않습니다. 스코프는 오버라이드가 대체한 키를 기다리지 않습니다.
+오버라이드도, 비동기로 아무것도 빌드하지 않거나 `.asyncSingleton`이라면 시작을 깨뜨리지 않습니다. 스코프는
+`.value`가 대체한 키를 기다리지 않고, `.asyncSingleton`은 원래 등록처럼 기다립니다. 그런 의존성 자리에
+`.lazyAsync`나 `.asyncTransient`를 두면 시작이 실패합니다. 생성된 소비자가 이를 동기 `get`으로 읽기 때문입니다.
 
 직접 쓴 `dependsOn`은 주입이 아니라 순서를 정하는 간선이며, 추론된 간선과 합쳐집니다. 주입 없는 순서에, 그리고
 제너레이터가 건드리지 않는 세 경우에 쓰십시오:
@@ -853,7 +855,7 @@ class Report implements AsyncInitializable {
 final report = await scope.getAsync<Report>();
 ```
 
-`Future`를 반환하는 모듈 멤버에서는 같은 것이 `@cobaltTransient`입니다. 제너레이터는 이를 `registerAsyncFactory`로
+`Future`를 반환하는 모듈 멤버에서는 같은 것이 `@cobaltTransient`입니다. 제너레이터는 이를 `registerAsyncTransient`로
 등록하며, 그 팩토리는 모든 지연 의존성을 `getAsync`로 기다립니다. 지연 등록과 같은 세 가지(이를 주입받는 동기
 클래스나 즉시 생성 비동기 클래스, 그 타입의 `@injected` 필드, 이를 지정하는 `dependsOn`)가 빌드 오류이며, 클래스
 자체에 대해서도 두 가지가 더 있습니다. 지연 등록은 공유되는 인스턴스 하나이므로 `lazy: true`, 그리고 `init()`이
@@ -1363,12 +1365,17 @@ final scope = await cobaltTestScope(
 `startCobalt(overrides: [...])`는 같은 리스트를 받습니다. `CobaltAppScope(overrides: () => [...])`는 시작할
 때마다 호출되는 함수를 받으므로, 재시작해도 이전 그래프가 이미 닫은 값을 다시 받지 않습니다. 앱에서는
 플레이버나 디버그 메뉴가 이런 경우입니다. `.value`는 빌드된 객체를, `.lazy`와 `.transient`는 팩토리를,
-`CobaltParamOverride<T, P>`는 파라미터가 있는 팩토리를 받습니다. 즉시 생성 싱글턴은 `registerEagerSingleton`으로
+`.asyncSingleton`, `.lazyAsync`, `.asyncTransient`는 비동기 팩토리를, `CobaltParamOverride<T, P>`는 파라미터가
+있는 팩토리를 받습니다. 즉시 생성 싱글턴은 `registerEagerSingleton`으로
 내보내지므로, 재정의된 것은 아예 빌드되지 않습니다.
 
 재정의는 결코 조용히 일어나지 않습니다. 옵저버는 `onRegistrationOverridden`을 받고, `overriddenKeys`는
 무엇이 교체되었는지 나열합니다. 타입 인자를 명시하십시오. 리스트 안에서는 Dart가 이를 `Object`로 추론하며,
 스코프는 생성되자마자 이를 거부합니다.
+
+`.asyncSingleton`은 `init()` 중에 빌드되며 `dependsOn`과 `dispose`를 받으므로, `@CobaltInit` 클래스의 대역도
+필요한 것을 여전히 기다립니다. `.lazyAsync`는 첫 `getAsync`에서만, `.asyncTransient`는 `getAsync`마다 빌드됩니다. 소비자가 동기
+`get`으로 읽는 의존성 자리에 두면 시작이 실패하므로, 그곳에는 `.value`나 `.asyncSingleton`을 쓰십시오.
 
 `CobaltScopeWidget`, 스코프를 가진 위젯들, 플로우를 소유하는 모든 라우트도 스코프가 생성될 때마다 호출되는
 함수 형태로 `overrides`를 받습니다. 위젯 테스트에서 대역을 끼운 채 화면 하나를 마운트하는 방법이 이것입니다.

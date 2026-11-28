@@ -60,7 +60,7 @@ void main() {
       () async {
         var closed = 0;
         final scope = cobaltTestRoot(name: 'app')
-          ..registerFactory<Closes>(_ClosingTransient(() => closed++));
+          ..registerTransient<Closes>(_ClosingTransient(() => closed++));
 
         final report = await checkGraph(scope);
 

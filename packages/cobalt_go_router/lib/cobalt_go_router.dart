@@ -1,7 +1,7 @@
 /// go_router bindings for Cobalt.
 ///
 /// Re-exports the Flutter bindings, so an app routing with go_router needs
-/// this import alone. [cobaltShellRoute] declares a navigation flow that owns a
+/// this import alone. [CobaltShellRoute] declares a navigation flow that owns a
 /// scope: created on entry, disposed on exit, with `context.cobalt<T>()`
 /// resolving from it while the flow is open.
 library;

@@ -187,11 +187,11 @@ class RootScopeEmitter {
     final method = declaration.isLazyAsync
         ? 'registerLazyAsyncSingleton'
         : declaration.isAsyncTransient
-        ? 'registerAsyncFactory'
+        ? 'registerAsyncTransient'
         : declaration.isAsyncInit
         ? 'registerAsyncSingleton'
         : switch (declaration.lifetime) {
-            CobaltLifetime.transient => 'registerFactory',
+            CobaltLifetime.transient => 'registerTransient',
             CobaltLifetime.lazySingleton => 'registerLazySingleton',
             CobaltLifetime.singleton => 'registerEagerSingleton',
           };

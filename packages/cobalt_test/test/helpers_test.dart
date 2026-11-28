@@ -158,7 +158,7 @@ void main() {
     test('FnFactory resolves from the scope it is given', () {
       final scope = cobaltTestRoot()
         ..registerLazySingleton<Clock>(const ValueFactory(Clock()))
-        ..registerFactory<Api>(FnFactory((r) => Api(r.get<Clock>())));
+        ..registerTransient<Api>(FnFactory((r) => Api(r.get<Clock>())));
 
       expect(scope.get<Api>().clock, same(scope.get<Clock>()));
     });

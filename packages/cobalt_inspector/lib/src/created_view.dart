@@ -46,6 +46,7 @@ enum CreatedGrouping {
 /// It appears in the tree, with its lifetime, and never here. An eager
 /// singleton is different: `registerEagerSingleton` builds it through its
 /// factory on the spot, and that build is reported like any other.
+@Deprecated('Not meant for applications. Removed in 2.0.')
 class CreatedView extends StatefulWidget {
   /// Reads from [log].
   const CreatedView({required this.log, super.key});

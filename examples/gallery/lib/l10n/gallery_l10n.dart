@@ -435,7 +435,7 @@ abstract class GalleryL10n {
   /// No description provided for @asyncTransientPoint1.
   ///
   /// In en, this message translates to:
-  /// **'registerAsyncFactory, or @cobaltTransient on an @CobaltInit class, builds a new one on every getAsync'**
+  /// **'registerAsyncTransient, or @cobaltTransient on an @CobaltInit class, builds a new one on every getAsync'**
   String get asyncTransientPoint1;
 
   /// No description provided for @asyncTransientPoint2.

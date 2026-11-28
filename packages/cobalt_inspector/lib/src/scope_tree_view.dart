@@ -22,6 +22,7 @@ import 'package:flutter/services.dart';
 /// Expansion is held here rather than by `ExpansionTile`, because the tree is
 /// rebuilt from live scopes on every event and "collapse all" has to be able
 /// to reach every node at once.
+@Deprecated('Not meant for applications. Removed in 2.0.')
 class ScopeTreeView extends StatefulWidget {
   /// Shows the tree rooted at [root].
   const ScopeTreeView({required this.root, this.log, super.key});

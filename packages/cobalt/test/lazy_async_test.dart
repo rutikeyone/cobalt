@@ -535,13 +535,13 @@ void main() {
       );
     });
 
-    test('debugResolveAsync builds it', () async {
+    test('resolveKeyAsync builds it', () async {
       final scope = cobaltTestRoot()
         ..registerLazyAsyncSingleton<Engine>(
           AsyncFnFactory((_) async => Engine('engine', recorder)),
         );
 
-      final engine = await scope.debugResolveAsync(const CobaltKey(Engine));
+      final engine = await scope.resolveKeyAsync(const CobaltKey(Engine));
       expect(engine, same(scope.get<Engine>()));
     });
 

@@ -210,13 +210,17 @@ cd examples/manual_mode && dart run
 | `registerLazySingleton<T>(factory)` | при первом резолве | да |
 | `registerAsyncSingleton<T>(factory)` | в `init()`, в порядке зависимостей | да |
 | `registerLazyAsyncSingleton<T>(factory)` | при первом `getAsync` | да |
-| `registerFactory<T>(factory)` | на каждый резолв | нет |
-| `registerAsyncFactory<T>(factory)` | на каждый `getAsync` | нет |
+| `registerTransient<T>(factory)` | на каждый резолв | нет |
+| `registerAsyncTransient<T>(factory)` | на каждый `getAsync` | нет |
 | `registerParamFactory<T, P>(factory)` | на каждый резолв, из аргумента | нет |
 | `registerAsyncParamFactory<T, P>(factory)` | на каждый `getAsyncWithParam`, из аргумента | нет |
 
 «Удерживает» — и есть всё различие, и оно решает разбор: скоуп освобождает удержанное, а транзиент
 освобождать некому — см. [§7](#7-как-закрывается-то-что-вы-зарегистрировали).
+
+До 1.10 `registerTransient` и `registerAsyncTransient` назывались `registerFactory` и
+`registerAsyncFactory`. Старые имена по-прежнему работают, но помечены устаревшими и уйдут в 2.0;
+`dart fix --apply` переименует их.
 
 Квалификатор `name` делает вторую регистрацию того же типа законной, потому что ключ — это тип
 **и** имя:
@@ -274,10 +278,20 @@ null. `hooks` и `adoptedTypes` перечисляют хуки, добавле�
 `describeTree()` нужен для чтения, а не для разбора: вид его текста может измениться в любом релизе.
 
 Они заменяют read-only члены `debug…` (`debugDescribeTree`, `debugKindOf`, `debugDecoratorsOf` и
-остальные): те по-прежнему работают, но помечены устаревшими и уйдут в 2.0. `@experimental` остаются
-только члены `debugResolve…`: они вне semver, поэтому могут меняться в минорном релизе, а новые
-анализаторы отмечают их использование из другого пакета как `experimental_member_use`. Для теста
-годится; строить на этом не стоит.
+остальные): те по-прежнему работают, но помечены устаревшими и уйдут в 2.0.
+
+Чтобы разрешить зависимость по ключу, а не по типу, — это нужно инструменту, который обходит `keys`:
+Dart не умеет превратить `Type` обратно в аргумент типа, — есть `resolveKey`, `resolveKeyAsync` и
+`resolveKeyWithParamAsync`:
+
+```dart
+final engine = await scope.resolveKeyAsync(const CobaltKey(SearchEngine));
+```
+
+Они бросают то же, что `get`, `getAsync` и `getAsyncWithParam`, возвращают null для ключа, который
+никто не регистрирует, и входят в стабильный API. Они заменяют `@experimental`-члены
+`debugResolve…`, устаревшие с 1.10 и удаляемые в 2.0; `dart fix --apply` переименует их, кроме
+`debugResolveWithParam`: его замена возвращает `Future`.
 
 ---
 
@@ -577,7 +591,7 @@ scope.registerAsyncSingleton<Isar>(
 );
 ```
 
-`dispose:` есть только у регистраций, которые скоуп удерживает. У `registerFactory` и
+`dispose:` есть только у регистраций, которые скоуп удерживает. У `registerTransient` и
 `registerParamFactory` его нет: транзиент закрывать не скоупу — случай сделан невыразимым по
 построению, а не проверяемым в рантайме. Если транзиент чем-то владеет, то владеет им и его
 потребитель.
@@ -802,7 +816,7 @@ class ReportFactory implements CobaltAsyncFactory<Report> {
       resolver.get<ReportService>().assemble();
 }
 
-scope.registerAsyncFactory<Report>(const ReportFactory());
+scope.registerAsyncTransient<Report>(const ReportFactory());
 
 final report = await scope.getAsync<Report>();
 ```
@@ -813,7 +827,8 @@ final report = await scope.getAsync<Report>();
 может дождаться ленивой регистрации через `getAsync`, а сборка, которая через свои `await` просит
 собственный ключ, — это `CobaltCycleError`, а не зависание. Синхронное чтение — `get`, `getOrNull`,
 `getAll` — бросает `CobaltAsyncTransientError` с подсказкой про `getAsync`. В тесте его заменяет
-синхронный дублёр через `CobaltOverride.transient`.
+синхронный дублёр через `CobaltOverride.transient` или асинхронный через
+`CobaltOverride.asyncTransient`.
 
 `CobaltAsyncBuilder<Report>` ждёт его в дереве виджетов, показывая тем временем `loading`; каждый
 `retry` строит новый экземпляр. Виджет его не закрывает, поэтому так подходит транзиент, которому
@@ -1175,12 +1190,30 @@ final scope = cobaltTestRoot(
 )..runBuilder(const AppScope());
 ```
 
-`.value` принимает готовый объект, `.lazy` и `.transient` — фабрику, `CobaltParamOverride<T, P>` —
-параметризованную. Тот же список принимают `cobaltTestScope(overrides:)` и
-`CobaltApplication.start(overrides:)`; `CobaltAppScope(overrides: () => [...])` принимает функцию,
-которую вызывает на каждом старте, чтобы рестарт не получил значение, уже закрытое прошлым графом. В
-приложении это флейвор или debug-меню. Подмена никогда не бывает тихой: наблюдатели получают `onRegistrationOverridden`, а
-`overriddenKeys` перечисляет подменённое.
+`.value` принимает готовый объект, `.lazy` и `.transient` — фабрику, `.asyncSingleton`, `.lazyAsync`
+и `.asyncTransient` — асинхронную фабрику, `CobaltParamOverride<T, P>` — параметризованную. Тот же
+список принимают `cobaltTestScope(overrides:)` и `CobaltApplication.start(overrides:)`;
+`CobaltAppScope(overrides: () => [...])` принимает функцию, которую вызывает на каждом старте, чтобы
+рестарт не получил значение, уже закрытое прошлым графом. В приложении это флейвор или debug-меню.
+Подмена никогда не бывает тихой: наблюдатели получают `onRegistrationOverridden`, а `overriddenKeys`
+перечисляет подменённое.
+
+Асинхронные формы строят замену в скоупе так же, как одноимённая регистрация. `.asyncSingleton`
+строится во время `init()` и принимает `dependsOn` и `dispose`, поэтому дублёр по-прежнему ждёт то,
+что ему нужно:
+
+```dart
+overrides: [
+  CobaltOverride<Database>.asyncSingleton(
+    const InMemoryDatabaseFactory(),
+    dependsOn: {const CobaltKey(Settings)},
+  ),
+],
+```
+
+`.lazyAsync` строится только первым `getAsync`, а `.asyncTransient` — каждым. Если поставить такую
+подмену вместо зависимости, которую потребитель берёт синхронным `get`, старт упадёт, что бы ни
+говорил `dependsOn` потребителя; такую зависимость подменяют через `.value` или `.asyncSingleton`.
 
 `CobaltScopeWidget`, scoped-виджеты и каждый маршрут, владеющий флоу, тоже принимают `overrides` —
 функцией, которая вызывается при каждом создании их скоупа. Так в виджет-тесте монтируют один экран

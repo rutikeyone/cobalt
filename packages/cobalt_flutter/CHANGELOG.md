@@ -7,6 +7,9 @@
   compares by identity, a new `User(...)` without its own `==`, says so in
   the debug console each time it reopens the scope. Enums, numbers,
   booleans, strings, types, symbols and records are not reported.
+- `CobaltScopedChild`, `CobaltWidgetScopeBuilder`, `CobaltStatefulScopeBuilder`
+  and `CobaltScopedStateChild` are deprecated: they are parts of the scoped
+  widgets, not meant for applications, and leave the public API in 2.0.
 
 ## 1.9.3
 

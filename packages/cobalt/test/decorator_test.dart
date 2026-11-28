@@ -118,7 +118,7 @@ void main() {
 
     test('a transient is decorated every time it is built', () {
       final scope = cobaltTestRoot()
-        ..registerFactory<Api>(FnFactory((_) => FakeApi()))
+        ..registerTransient<Api>(FnFactory((_) => FakeApi()))
         ..decorate<Api>(wrapping('logged'));
 
       final first = scope.get<Api>();

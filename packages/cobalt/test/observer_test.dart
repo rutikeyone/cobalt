@@ -177,7 +177,7 @@ void main() {
     test('a transient is reported every time and marked loose', () {
       final observer = RecordingObserver();
       final root = cobaltTestRoot(name: 'app', observers: [observer])
-        ..registerFactory<Logger>(const LoggerFactory());
+        ..registerTransient<Logger>(const LoggerFactory());
 
       root
         ..get<Logger>()
@@ -271,7 +271,7 @@ void main() {
             minimumLevel: CobaltLogLevel.trace,
           ),
         ],
-      )..registerFactory<Logger>(const LoggerFactory());
+      )..registerTransient<Logger>(const LoggerFactory());
 
       scope.get<Logger>();
 

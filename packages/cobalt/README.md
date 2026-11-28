@@ -294,7 +294,7 @@ scope.adopt(controller, dispose: (it) => it.close());
 
 It is available on every registration the scope retains — `registerSingleton`,
 `registerLazySingleton`, `registerAsyncSingleton` and `adopt`. It is deliberately
-**not** on `registerFactory` or `registerParamFactory`: a transient is not
+**not** on `registerTransient` or `registerParamFactory`: a transient is not
 retained, so a callback there could never run, and a signature that accepts one
 would be lying.
 
@@ -321,6 +321,12 @@ Because it lives where the key is owned, every factory there resolves the replac
 registration shadowed from a child scope cannot do, since a factory runs on the scope that owns its
 own registration. `CobaltScope.root`, `push` and `CobaltApplication.start` all take `overrides:`;
 `CobaltParamOverride<T, P>` replaces a parameterized registration.
+
+`.value`, `.lazy` and `.transient` take a built object or a factory. `.asyncSingleton` (with
+`dependsOn` and `dispose`), `.lazyAsync` and `.asyncTransient` take an async factory and build the
+double in the scope, like the registration of the same name. The last two are built only by
+`getAsync`, so they cannot stand in for a dependency some consumer reads with `get` at startup; use
+`.value` or `.asyncSingleton` there.
 
 Three things keep it honest:
 
@@ -420,9 +426,16 @@ you what an override will reach. For the same reason `registrationOf` answers th
 
 These replace the read-only `debug…` members (`debugKindOf`, `debugDecoratorsOf`,
 `debugImplementationOf`, `debugRegistrationsOf`, `debugHooks`, `debugAdopted`,
-`debugDescribeTree`), which still work, are deprecated, and go in 2.0. The `debugResolve…` members
-stay `@experimental`: outside semver, they may change in a minor release, and newer analyzers flag
-their use from another package with `experimental_member_use`.
+`debugDescribeTree`), which still work, are deprecated, and go in 2.0.
+
+`resolveKey`, `resolveKeyAsync` and `resolveKeyWithParamAsync` resolve a `CobaltKey` without naming
+its type — what a tool walking `keys` needs — and throw what `get`, `getAsync` and
+`getAsyncWithParam` throw. They are stable API and replace the `@experimental` `debugResolve…`
+members, deprecated in 1.10 and gone in 2.0.
+
+`registerTransient` and `registerAsyncTransient` were `registerFactory` and `registerAsyncFactory`
+before 1.10; the old names still work, are deprecated, and go in 2.0. `dart fix --apply` renames
+all of these except `debugResolveWithParam`, whose replacement returns a `Future`.
 
 None of them throws on a scope that is being torn down, so a diagnostics screen keeps working
 during teardown.
@@ -470,11 +483,11 @@ the path instead of hanging, and `dispose` waits for a build in flight — one t
 the deadline is closed as soon as it arrives. An async singleton cannot name a lazy one in its
 `dependsOn`. In Flutter, `CobaltAsyncBuilder` is the widget side of this.
 
-**When every caller needs a fresh one, make it an async transient.** `registerAsyncFactory` builds a
-new instance on every `getAsync` and keeps none of them — the caller owns what it gets:
+**When every caller needs a fresh one, make it an async transient.** `registerAsyncTransient`
+builds a new instance on every `getAsync` and keeps none of them — the caller owns what it gets:
 
 ```dart
-root.registerAsyncFactory<Report>(const ReportFactory());
+root.registerAsyncTransient<Report>(const ReportFactory());
 
 final report = await root.getAsync<Report>();
 ```

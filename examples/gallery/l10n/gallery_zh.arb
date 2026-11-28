@@ -55,7 +55,7 @@
   "lazyAsyncReady": "引擎已就绪 · 实例 {instance}",
   "asyncTransientTitle": "异步瞬态",
   "asyncTransientTeaches": "需要 I/O 才能构建、每个调用方都要一份新的东西——按需生成的报告。",
-  "asyncTransientPoint1": "registerAsyncFactory，或在 @CobaltInit 类上加 @cobaltTransient，每次 getAsync 都构建一个新的",
+  "asyncTransientPoint1": "registerAsyncTransient，或在 @CobaltInit 类上加 @cobaltTransient，每次 getAsync 都构建一个新的",
   "asyncTransientPoint2": "init() 从不构建它，作用域一个也不持有——拿到的由调用方拥有",
   "asyncTransientPoint3": "同时发起的调用不共享构建：同时两次就是两次构建",
   "asyncTransientPoint4": "get 会抛出指明 getAsync 的 CobaltAsyncTransientError，dependsOn 也不能等待它",

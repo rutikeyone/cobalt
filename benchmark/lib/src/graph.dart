@@ -70,7 +70,7 @@ CobaltScope cobaltScope({List<CobaltObserver> observers = const []}) =>
     CobaltScope.root(observers: observers)
       ..registerLazySingleton<Config>(Fn((_) => const Config('https://api')))
       ..registerLazySingleton<Api>(Fn((r) => Api(r.get<Config>())))
-      ..registerFactory<Report>(
+      ..registerTransient<Report>(
         Fn((r) => Report(r.get<Api>(), r.get<Config>())),
       );
 

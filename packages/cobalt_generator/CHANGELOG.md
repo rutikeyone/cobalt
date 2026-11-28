@@ -10,6 +10,10 @@
   parameter, a dependency of the parent scope and `@injected` fields add
   nothing, so those still need `dependsOn` by hand.
 - Depends on `cobalt` ^1.10.0, the runtime of its own version.
+- Generated code registers transients with `registerTransient` and
+  `registerAsyncTransient` instead of the deprecated `registerFactory` and
+  `registerAsyncFactory`. Rebuild after the upgrade.
+- Depends on `cobalt_analyzer` ^1.10.0.
 
 ## 1.9.3
 

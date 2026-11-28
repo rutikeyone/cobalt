@@ -25,7 +25,7 @@ void main() {
               return const Clock();
             }),
           )
-          ..registerFactory<Api>(FnFactory((r) => Api(r.get<Clock>())))
+          ..registerTransient<Api>(FnFactory((r) => Api(r.get<Clock>())))
           ..decorate<Api>(
             FnDecorator((inner, _) => inner),
             debugLabel: 'Retrying',

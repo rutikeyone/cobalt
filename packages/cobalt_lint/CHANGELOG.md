@@ -11,6 +11,9 @@
   the plugin enabled gets new diagnostics after the upgrade without changing
   its code, and `dart analyze --fatal-infos` fails on them. Fix what they
   report, or turn the rule off in `analysis_options.yaml`.
+- `cobalt_hook_added_too_late` counts `resolveKey`, `resolveKeyAsync` and
+  `resolveKeyWithParamAsync` as builds.
+- Depends on `cobalt_analyzer` ^1.10.0.
 
 ## 1.9.3
 

@@ -204,13 +204,17 @@ cd examples/manual_mode && dart run
 | `registerLazySingleton<T>(factory)` | 첫 해석 시 | 예 |
 | `registerAsyncSingleton<T>(factory)` | `init()` 중, 의존성 순서대로 | 예 |
 | `registerLazyAsyncSingleton<T>(factory)` | 첫 `getAsync` 시 | 예 |
-| `registerFactory<T>(factory)` | 해석할 때마다 | 아니요 |
-| `registerAsyncFactory<T>(factory)` | `getAsync`할 때마다 | 아니요 |
+| `registerTransient<T>(factory)` | 해석할 때마다 | 아니요 |
+| `registerAsyncTransient<T>(factory)` | `getAsync`할 때마다 | 아니요 |
 | `registerParamFactory<T, P>(factory)` | 해석할 때마다, 인자로부터 | 아니요 |
 | `registerAsyncParamFactory<T, P>(factory)` | `getAsyncWithParam`할 때마다, 인자로부터 | 아니요 |
 
 구분은 오직 "보유" 여부이며, 이것이 해제를 결정합니다. 스코프는 자신이 보유한 것을 해제하고, 트랜지언트는
 누구도 해제할 책임이 없습니다. [§7](#7-등록한-것-닫기)을 참고하십시오.
+
+`registerTransient`와 `registerAsyncTransient`는 1.10 이전에 `registerFactory`와
+`registerAsyncFactory`라는 이름이었습니다. 옛 이름은 여전히 동작하지만 deprecated 상태이며 2.0에서
+제거됩니다. `dart fix --apply`가 이름을 바꿔 줍니다.
 
 `name` 한정자를 쓰면 같은 타입을 두 번째로 등록할 수 있습니다. 키가 타입과 이름 *둘 다*이기 때문입니다:
 
@@ -268,10 +272,19 @@ info?.isOverridden;          // 재정의가 제공하는지 여부
 있습니다.
 
 이것들은 읽기 전용 `debug…` 멤버(`debugDescribeTree`, `debugKindOf`, `debugDecoratorsOf` 등)를
-대체합니다. 그 멤버들은 여전히 동작하지만 deprecated 상태이며 2.0에서 제거됩니다. `@experimental`로 남는 것은
-`debugResolve…` 멤버뿐입니다. semver 밖에 있으므로 마이너 릴리스에서 바뀔 수 있고, 새로운 analyzer는 다른
-패키지에서의 사용을 `experimental_member_use`로 표시합니다. 테스트에서는 괜찮지만, 그 위에 무언가를 쌓아 올릴
-것은 아닙니다.
+대체합니다. 그 멤버들은 여전히 동작하지만 deprecated 상태이며 2.0에서 제거됩니다.
+
+타입이 아니라 키로 해석하려면 `resolveKey`, `resolveKeyAsync`, `resolveKeyWithParamAsync`를 쓰십시오.
+`keys`를 순회하는 도구에 필요한 방식입니다. Dart는 `Type`을 다시 타입 인자로 바꿀 수 없기 때문입니다.
+
+```dart
+final engine = await scope.resolveKeyAsync(const CobaltKey(SearchEngine));
+```
+
+이 메서드들은 `get`, `getAsync`, `getAsyncWithParam`이 던지는 것을 그대로 던지고, 아무것도 등록하지 않은
+키에는 null을 반환하며, 안정 API에 속합니다. `@experimental`인 `debugResolve…` 멤버를 대체하며, 그 멤버들은
+1.10부터 deprecated 상태이고 2.0에서 제거됩니다. `dart fix --apply`가 이름을 바꿔 주지만
+`debugResolveWithParam`은 예외입니다. 그 대체 메서드는 `Future`를 반환하기 때문입니다.
 
 ---
 
@@ -569,7 +582,7 @@ scope.registerAsyncSingleton<Isar>(
 );
 ```
 
-`dispose:`는 스코프가 보유하는 등록에만 있습니다. `registerFactory`와 `registerParamFactory`는 이를 받지
+`dispose:`는 스코프가 보유하는 등록에만 있습니다. `registerTransient`와 `registerParamFactory`는 이를 받지
 않습니다. 트랜지언트는 스코프가 닫을 대상이 아니기 때문이며, 이 경우는 런타임에 검사되는 것이 아니라 아예
 표현할 수 없습니다. 트랜지언트가 무언가를 소유한다면, 그것을 사용하는 쪽이 그것도 소유합니다.
 
@@ -789,7 +802,7 @@ class ReportFactory implements CobaltAsyncFactory<Report> {
       resolver.get<ReportService>().assemble();
 }
 
-scope.registerAsyncFactory<Report>(const ReportFactory());
+scope.registerAsyncTransient<Report>(const ReportFactory());
 
 final report = await scope.getAsync<Report>();
 ```
@@ -799,7 +812,8 @@ final report = await scope.getAsync<Report>();
 싱글턴은 `dependsOn`에 이를 지정할 수 없습니다. 그 팩토리는 `getAsync`로 지연 등록을 기다릴 수 있으며, 자신의
 await를 거쳐 지금 빌드 중인 키를 요청하는 빌드는 멈춰 버리는 대신 `CobaltCycleError`가 됩니다. 동기로
 읽으면(`get`, `getOrNull`, `getAll`) `getAsync`를 안내하는 `CobaltAsyncTransientError`를 던집니다. 테스트에서는
-`CobaltOverride.transient`가 이를 동기 대역으로 교체합니다.
+`CobaltOverride.transient`가 이를 동기 대역으로, `CobaltOverride.asyncTransient`가 비동기 대역으로
+교체합니다.
 
 `CobaltAsyncBuilder<Report>`는 위젯 트리에서 이를 기다리는 동안 `loading`을 보여 주며, `retry`할 때마다 새
 인스턴스를 빌드합니다. 위젯은 이 인스턴스를 닫지 않으므로 해제할 것이 없는 transient에 적합하며, 리소스를 쥔
@@ -1159,12 +1173,27 @@ final scope = cobaltTestRoot(
 )..runBuilder(const AppScope());
 ```
 
-`.value`는 빌드된 객체를, `.lazy`와 `.transient`는 팩토리를, `CobaltParamOverride<T, P>`는 파라미터가 있는
-팩토리를 받습니다. `cobaltTestScope(overrides:)`와 `CobaltApplication.start(overrides:)`는 같은 리스트를
-받습니다. `CobaltAppScope(overrides: () => [...])`는 시작할 때마다 호출되는 함수를 받으므로, 재시작해도 이전
-그래프가 이미 닫은 값을 다시 받지 않습니다. 앱에서는 플레이버나 디버그 메뉴가 이런 경우입니다.
-재정의는 결코 조용히 일어나지 않습니다. 옵저버는 `onRegistrationOverridden`을 받고, `overriddenKeys`는
-무엇이 교체되었는지 나열합니다.
+`.value`는 빌드된 객체를, `.lazy`와 `.transient`는 팩토리를, `.asyncSingleton`, `.lazyAsync`, `.asyncTransient`는
+비동기 팩토리를, `CobaltParamOverride<T, P>`는 파라미터가 있는 팩토리를 받습니다. `cobaltTestScope(overrides:)`와
+`CobaltApplication.start(overrides:)`는 같은 리스트를 받습니다. `CobaltAppScope(overrides: () => [...])`는 시작할
+때마다 호출되는 함수를 받으므로, 재시작해도 이전 그래프가 이미 닫은 값을 다시 받지 않습니다. 앱에서는 플레이버나 디버그 메뉴가 이런 경우입니다. 재정의는 결코 조용히 일어나지
+않습니다. 옵저버는 `onRegistrationOverridden`을 받고, `overriddenKeys`는 무엇이 교체되었는지 나열합니다.
+
+비동기 형태는 같은 이름의 등록과 같은 방식으로 스코프 안에서 대역을 빌드합니다. `.asyncSingleton`은
+`init()` 중에 빌드되며 `dependsOn`과 `dispose`를 받으므로, 대역도 필요한 것을 여전히 기다립니다.
+
+```dart
+overrides: [
+  CobaltOverride<Database>.asyncSingleton(
+    const InMemoryDatabaseFactory(),
+    dependsOn: {const CobaltKey(Settings)},
+  ),
+],
+```
+
+`.lazyAsync`는 첫 `getAsync`에서만, `.asyncTransient`는 `getAsync`마다 빌드됩니다. 소비자가 동기 `get`으로 읽는 의존성 자리에
+이런 재정의를 두면, 소비자의 `dependsOn`이 무엇이든 시작이 실패합니다. 그런 의존성은 `.value`나
+`.asyncSingleton`으로 교체하십시오.
 
 `CobaltScopeWidget`, 스코프를 가진 위젯들, 플로우를 소유하는 모든 라우트도 스코프가 생성될 때마다 호출되는
 함수 형태로 `overrides`를 받습니다. 위젯 테스트에서 대역을 끼운 채 화면 하나를 마운트하는 방법이 이것입니다.

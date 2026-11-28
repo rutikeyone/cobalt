@@ -23,11 +23,11 @@ void main() {
             path: '/',
             builder: (_, _) => const Scaffold(body: Text('home')),
           ),
-          cobaltShellRoute(
+          CobaltShellRoute(
             name: 'outer',
             scope: (_) => const TrackedScope('outer'),
             routes: [
-              cobaltShellRoute(
+              CobaltShellRoute(
                 name: 'inner',
                 scope: (_) => const TrackedScope('inner'),
                 routes: [
@@ -84,7 +84,7 @@ void main() {
             branches: [
               StatefulShellBranch(
                 routes: [
-                  cobaltShellRoute(
+                  CobaltShellRoute(
                     name: 'branch-a',
                     scope: (_) => const TrackedScope('a'),
                     routes: [
@@ -95,7 +95,7 @@ void main() {
               ),
               StatefulShellBranch(
                 routes: [
-                  cobaltShellRoute(
+                  CobaltShellRoute(
                     name: 'branch-b',
                     scope: (_) => const TrackedScope('b'),
                     routes: [

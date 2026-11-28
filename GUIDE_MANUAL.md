@@ -206,13 +206,17 @@ cd examples/manual_mode && dart run
 | `registerLazySingleton<T>(factory)` | on first resolve | yes |
 | `registerAsyncSingleton<T>(factory)` | during `init()`, in dependency order | yes |
 | `registerLazyAsyncSingleton<T>(factory)` | on the first `getAsync` | yes |
-| `registerFactory<T>(factory)` | on every resolve | no |
-| `registerAsyncFactory<T>(factory)` | on every `getAsync` | no |
+| `registerTransient<T>(factory)` | on every resolve | no |
+| `registerAsyncTransient<T>(factory)` | on every `getAsync` | no |
 | `registerParamFactory<T, P>(factory)` | on every resolve, from an argument | no |
 | `registerAsyncParamFactory<T, P>(factory)` | on every `getAsyncWithParam`, from an argument | no |
 
 "Held" is the whole distinction, and it decides teardown: a scope releases what it holds, and a
 transient is nobody's to release — see [§7](#7-closing-what-you-registered).
+
+`registerTransient` and `registerAsyncTransient` were called `registerFactory` and
+`registerAsyncFactory` before 1.10. The old names still work, are deprecated, and go in 2.0;
+`dart fix --apply` renames them.
 
 A `name` qualifier makes a second registration of the same type legal, because the key is the type
 *and* the name:
@@ -271,10 +275,20 @@ anything. `describeTree()` is for reading, not parsing: the shape of its text ma
 release.
 
 These replace the read-only `debug…` members (`debugDescribeTree`, `debugKindOf`,
-`debugDecoratorsOf` and the rest), which still work, are deprecated, and go in 2.0. Only the
-`debugResolve…` members stay `@experimental`: outside semver, so they may change in a minor release,
-and newer analyzers flag their use from another package with `experimental_member_use`. Fine in a
-test; not something to build on.
+`debugDecoratorsOf` and the rest), which still work, are deprecated, and go in 2.0.
+
+To resolve by key rather than by type — what a tool that walks `keys` needs, since Dart cannot turn
+a `Type` back into a type argument — use `resolveKey`, `resolveKeyAsync` and
+`resolveKeyWithParamAsync`:
+
+```dart
+final engine = await scope.resolveKeyAsync(const CobaltKey(SearchEngine));
+```
+
+They throw what `get`, `getAsync` and `getAsyncWithParam` throw, return null for a key nothing
+registers, and are stable API. They replace the `@experimental` `debugResolve…` members, deprecated
+in 1.10 and gone in 2.0; `dart fix --apply` renames those, except `debugResolveWithParam`, whose
+replacement returns a `Future`.
 
 ---
 
@@ -575,9 +589,10 @@ scope.registerAsyncSingleton<Isar>(
 );
 ```
 
-`dispose:` exists only on registrations the scope holds. `registerFactory` and `registerParamFactory`
-do not take it, because a transient is not the scope's to close — the case is unrepresentable rather
-than checked at runtime. If a transient owns something, its consumer owns it too.
+`dispose:` exists only on registrations the scope holds. `registerTransient` and
+`registerParamFactory` do not take it, because a transient is not the scope's to close — the case is
+unrepresentable rather than checked at runtime. If a transient owns something, its consumer owns it
+too.
 
 ### Flutter types that look closable and are not
 
@@ -800,7 +815,7 @@ class ReportFactory implements CobaltAsyncFactory<Report> {
       resolver.get<ReportService>().assemble();
 }
 
-scope.registerAsyncFactory<Report>(const ReportFactory());
+scope.registerAsyncTransient<Report>(const ReportFactory());
 
 final report = await scope.getAsync<Report>();
 ```
@@ -811,7 +826,8 @@ afterwards, and an async singleton cannot name it in its `dependsOn`. Its factor
 registration through `getAsync`, and a build that asks, through its own awaits, for the key it is
 building is a `CobaltCycleError` rather than a hang. Reading it synchronously — `get`, `getOrNull`,
 `getAll` — throws `CobaltAsyncTransientError` naming `getAsync`. In a test,
-`CobaltOverride.transient` replaces it with a synchronous double.
+`CobaltOverride.transient` replaces it with a synchronous double, and
+`CobaltOverride.asyncTransient` with an async one.
 
 `CobaltAsyncBuilder<Report>` waits for it in the widget tree and shows `loading` meanwhile; each
 `retry` builds a new instance. The widget does not close it, so this suits a transient with nothing
@@ -1172,13 +1188,30 @@ final scope = cobaltTestRoot(
 )..runBuilder(const AppScope());
 ```
 
-`.value` takes a built object, `.lazy` and `.transient` a factory, and `CobaltParamOverride<T, P>`
-a parameterized one. `cobaltTestScope(overrides:)` and `CobaltApplication.start(overrides:)` take
-the same list; `CobaltAppScope(overrides: () => [...])` takes a function, called on every start, so
-a restart does not get back a value the previous graph already closed. A flavour or a debug menu is
-the case in an app.
-An override is never silent: observers receive `onRegistrationOverridden`, and `overriddenKeys`
+`.value` takes a built object, `.lazy` and `.transient` a factory, `.asyncSingleton`, `.lazyAsync`
+and `.asyncTransient` an async factory, and `CobaltParamOverride<T, P>` a parameterized one.
+`cobaltTestScope(overrides:)` and `CobaltApplication.start(overrides:)` take the same list;
+`CobaltAppScope(overrides: () => [...])` takes a function, called on every start, so a restart does
+not get back a value the previous graph already closed. A flavour or a debug menu is the case in an
+app. An override is never silent: observers receive `onRegistrationOverridden`, and `overriddenKeys`
 lists what is replaced.
+
+The async forms build the replacement in the scope, the way the registration of the same name would.
+`.asyncSingleton` is built during `init()` and takes `dependsOn` and `dispose`, so the double still
+waits for what it needs:
+
+```dart
+overrides: [
+  CobaltOverride<Database>.asyncSingleton(
+    const InMemoryDatabaseFactory(),
+    dependsOn: {const CobaltKey(Settings)},
+  ),
+],
+```
+
+`.lazyAsync` is built only by the first `getAsync`, and `.asyncTransient` by every one. Put one in
+place of a dependency that a consumer reads with a synchronous `get` and the start fails, whatever
+that consumer's `dependsOn` says; replace such a dependency with `.value` or `.asyncSingleton`.
 
 `CobaltScopeWidget`, the scoped widgets and every flow-owning route take `overrides` too, as a
 function called each time their scope is created — the way to mount one screen in a widget test with

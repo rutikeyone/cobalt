@@ -31,9 +31,9 @@ class CheckoutFlowRoute extends CobaltShellRoute {
 GoRouter(routes: [HomeRoute(), CheckoutFlowRoute()]);
 ```
 
-There is also `cobaltShellRoute(...)`, a function that builds the same object, for route tables
-written that way. The class is the documented spelling — it reads alongside `GoRoute` and
-`ShellRoute`, and it is the one that can be subclassed.
+`cobaltShellRoute(...)`, a function that builds the same object, is deprecated since 1.10 and goes
+in 2.0; `dart fix --apply` turns each call into the `CobaltShellRoute` constructor, which reads
+alongside `GoRoute` and `ShellRoute` and can be subclassed.
 
 Inside the flow nothing new applies: `context.cobalt<T>()` resolves from the nearest scope, so the
 flow shadows the root for exactly as long as it is open. No screen has to remember to clear

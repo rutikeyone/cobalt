@@ -53,55 +53,85 @@ void main() {
     });
   });
 
-  group('debugResolve', () {
-    test('builds the same instance the typed get would', () {
+  group('the deprecated registration and resolution names', () {
+    test('registerFactory registers a transient', () {
+      final scope = cobaltTestRoot()
+        ..registerFactory<Logger>(const LoggerFactory());
+
+      expect(
+        scope.registrationOf(const CobaltKey(Logger))?.kind,
+        Kind.transient,
+      );
+      expect(scope.get<Logger>(), isNot(same(scope.get<Logger>())));
+    });
+
+    test('registerAsyncFactory registers an async transient', () async {
+      final scope = cobaltTestRoot()
+        ..registerAsyncFactory<SlowService>(const SlowFactory('report', 0));
+
+      expect(
+        scope.registrationOf(const CobaltKey(SlowService))?.kind,
+        Kind.asyncTransient,
+      );
+      expect(
+        await scope.getAsync<SlowService>(),
+        isNot(same(await scope.getAsync<SlowService>())),
+      );
+    });
+
+    test('debugResolve and debugResolveAsync resolve as resolveKey', () async {
       final scope = cobaltTestRoot()
         ..registerLazySingleton<Logger>(const LoggerFactory());
+      const key = CobaltKey(Logger);
 
-      expect(
-        scope.debugResolve(const CobaltKey(Logger)),
-        same(scope.get<Logger>()),
-      );
+      expect(scope.debugResolve(key), same(scope.resolveKey(key)));
+      expect(await scope.debugResolveAsync(key), same(scope.get<Logger>()));
     });
 
-    test('is null for a key nothing registers', () {
-      expect(cobaltTestRoot().debugResolve(const CobaltKey(Logger)), isNull);
-    });
+    test(
+      'debugResolveWithParamAsync resolves as resolveKeyWithParamAsync',
+      () async {
+        final scope = cobaltTestRoot()
+          ..registerAsyncParamFactory<Greeting, String>(
+            AsyncFnParamFactory((_, name) async => Greeting(name)),
+          );
 
-    test('throws what get throws for an async singleton before init', () {
+        final greeting = await scope.debugResolveWithParamAsync(
+          const CobaltKey(Greeting),
+          'ada',
+        );
+
+        expect(greeting, isA<Greeting>().having((g) => g.text, 'text', 'ada'));
+      },
+    );
+
+    test('debugResolveWithParam builds a sync parameterized registration', () {
       final scope = cobaltTestRoot()
-        ..registerAsyncSingleton<SlowService>(const SlowFactory('db', 0));
-
-      expect(
-        () => scope.debugResolve(const CobaltKey(SlowService)),
-        throwsA(isA<CobaltNotReadyError>()),
-      );
-    });
-
-    test('throws for a parameterized registration', () {
-      final scope = cobaltTestRoot()
-        ..registerParamFactory<PropertyTarget, String>(
-          const TargetByNameFactory(),
+        ..registerParamFactory<Greeting, String>(
+          FnParamFactory((_, name) => Greeting(name)),
         );
 
       expect(
-        () => scope.debugResolve(const CobaltKey(PropertyTarget)),
-        throwsA(isA<CobaltError>()),
+        scope.debugResolveWithParam(const CobaltKey(Greeting), 'ada'),
+        isA<Greeting>().having((g) => g.text, 'text', 'ada'),
+      );
+    });
+
+    test('debugResolveWithParam refuses an async parameterized one', () {
+      final scope = cobaltTestRoot()
+        ..registerAsyncParamFactory<Greeting, String>(
+          AsyncFnParamFactory((_, name) async => Greeting(name)),
+        );
+
+      expect(
+        () => scope.debugResolveWithParam(const CobaltKey(Greeting), 'ada'),
+        throwsA(isA<CobaltAsyncParamError>()),
       );
     });
   });
 }
 
 typedef Kind = CobaltRegistrationKind;
-
-class TargetByNameFactory
-    implements CobaltParamFactory<PropertyTarget, String> {
-  const TargetByNameFactory();
-
-  @override
-  PropertyTarget create(CobaltResolver resolver, String param) =>
-      PropertyTarget();
-}
 
 final class _DescribedLoggerFactory
     implements CobaltFactory<Logger>, CobaltDescribedFactory {

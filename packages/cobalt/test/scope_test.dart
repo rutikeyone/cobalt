@@ -40,7 +40,7 @@ void main() {
 
     test('factory returns a new instance every time', () {
       final scope = cobaltTestRoot()
-        ..registerFactory<Logger>(const LoggerFactory());
+        ..registerTransient<Logger>(const LoggerFactory());
 
       expect(scope.get<Logger>(), isNot(same(scope.get<Logger>())));
     });
@@ -225,7 +225,7 @@ void main() {
     test('onInject runs immediately after construction', () {
       final scope = cobaltTestRoot()
         ..registerLazySingleton<Logger>(const LoggerFactory())
-        ..registerFactory<PropertyTarget>(const PropertyTargetFactory());
+        ..registerTransient<PropertyTarget>(const PropertyTargetFactory());
 
       final injected = scope.get<PropertyTarget>();
 

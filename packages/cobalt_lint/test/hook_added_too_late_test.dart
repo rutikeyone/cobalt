@@ -27,6 +27,7 @@ final class CobaltScope extends CobaltResolver {
   @override
   T get<T extends Object>({String? name}) => throw UnimplementedError();
   Future<void> init() async {}
+  Future<Object?> resolveKeyAsync(Object key) async => null;
   CobaltScope push(String name) => this;
   void hookAll<T extends Object>(CobaltHook<T> hook) {}
   void registerEagerSingleton<T extends Object>(CobaltFactory<T> factory) {}
@@ -108,6 +109,18 @@ void build(CobaltScope scope) {
   scope..registerLazySingleton<Object>(const Make())
     ..registerEagerSingleton<Object>(const Make());
   scope..hookAll<Object>(const Seen());
+}
+''';
+    await _reportsOn(source);
+  }
+
+  void test_afterAResolveByKey_isReported() async {
+    const source =
+        '''
+$_prelude
+Future<void> build(CobaltScope scope) async {
+  await scope.resolveKeyAsync(Object);
+  scope.hookAll<Object>(const Seen());
 }
 ''';
     await _reportsOn(source);

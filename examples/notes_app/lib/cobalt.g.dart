@@ -361,7 +361,7 @@ final class CobaltRoot extends _i573.CobaltRootBuilder {
     scope.registerLazySingleton<_i387.NoteStore>(
       const _NoteRepositoryFactory(),
     );
-    scope.registerFactory<_i1050.NotesController>(
+    scope.registerTransient<_i1050.NotesController>(
       const _NotesControllerFactory(),
     );
   }

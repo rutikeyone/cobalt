@@ -35,7 +35,7 @@ CobaltScope buildGraph(CobaltInspectorLog log) =>
           return const Clock();
         }),
       )
-      ..registerFactory<Api>(FnFactory((r) => Api(r.get<Clock>())))
+      ..registerTransient<Api>(FnFactory((r) => Api(r.get<Clock>())))
       ..registerParamFactory<Ticket, String>(
         FnParamFactory((_, id) => Ticket(id)),
       );

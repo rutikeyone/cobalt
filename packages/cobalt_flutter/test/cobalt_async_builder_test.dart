@@ -182,7 +182,7 @@ void main() {
   testWidgets('an async factory is built without a sync error', (tester) async {
     var builds = 0;
     final scope = cobaltTestRoot()
-      ..registerAsyncFactory<Engine>(
+      ..registerAsyncTransient<Engine>(
         AsyncFnFactory((_) async => Engine('build ${++builds}')),
       );
 
@@ -203,7 +203,7 @@ void main() {
   testWidgets('retry asks an async factory for a new instance', (tester) async {
     var builds = 0;
     final scope = cobaltTestRoot()
-      ..registerAsyncFactory<Engine>(
+      ..registerAsyncTransient<Engine>(
         AsyncFnFactory((_) async {
           builds++;
           if (builds == 1) throw StateError('offline');

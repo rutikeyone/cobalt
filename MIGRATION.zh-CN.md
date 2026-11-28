@@ -36,13 +36,13 @@ GetIt.I.registerSingleton<Database>(app.get<Database>());
 
 | get_it | Cobalt |
 |---|---|
-| `registerFactory<T>(() => T())` | `registerFactory<T>(const TFactory())` |
+| `registerFactory<T>(() => T())` | `registerTransient<T>(const TFactory())` |
 | `registerSingleton<T>(instance)` | `registerSingleton<T>(instance)` |
 | `registerLazySingleton<T>(() => T())` | `registerLazySingleton<T>(const TFactory())` |
 | `registerSingletonAsync<T>(() async => …)` | `registerAsyncSingleton<T>(const TFactory())` |
 | `registerSingletonWithDependencies<T>(…, dependsOn: [A])` | `registerAsyncSingleton<T>(…, dependsOn: {CobaltKey(A)})` |
 | `registerLazySingletonAsync<T>(() async => …)` | `registerLazyAsyncSingleton<T>(const TFactory())` |
-| `registerFactoryAsync<T>(() async => …)` | `registerAsyncFactory<T>(const TFactory())`，用 `getAsync` 读取 |
+| `registerFactoryAsync<T>(() async => …)` | `registerAsyncTransient<T>(const TFactory())`，用 `getAsync` 读取 |
 | `registerFactoryParam<T, P, void>((p, _) => …)` | `registerParamFactory<T, P>(const TFactory())` |
 | `registerFactoryParamAsync<T, P, void>((p, _) async => …)` | `registerAsyncParamFactory<T, P>(const TFactory())`, read with `getAsyncWithParam` |
 | `getIt<T>()` / `getIt.get<T>()` | `scope.get<T>()` |
@@ -256,6 +256,22 @@ bloc，改为指定函数：`@CobaltInject(dispose: closeBloc)`。另外要用 `
 7. 到这时才考虑代码生成：加入 `cobalt_generator`，一次一个文件地把手写注册换成注解。
 
 第 7 步排在最后是有意的。生成只是运行时之上的便利，而那套运行时你应该早已信任。
+
+## 1.x 之内：1.10 的新名称
+
+1.10 给几个成员改了名；没有任何代码会因此无法编译，旧名称将在 2.0 中移除：
+
+- `registerFactory` → `registerTransient`，`registerAsyncFactory` → `registerAsyncTransient`；
+- `debugResolve`、`debugResolveAsync`、`debugResolveWithParamAsync` → `resolveKey`、
+  `resolveKeyAsync`、`resolveKeyWithParamAsync`；`debugResolveWithParam` →
+  `await resolveKeyWithParamAsync(...)`，需手动修改；
+- `cobaltShellRoute(...)` → `CobaltShellRoute(...)`。
+
+`dart fix --apply` 会完成这些改名，`debugResolveWithParam` 除外。
+
+请把 `cobalt_generator` 与 `cobalt` 一起升级。1.9 的生成器配 1.10 的核心时，仍会在 `cobalt.g.dart` 中写入
+`registerFactory` 和 `registerAsyncFactory`，`dart analyze` 会将其报告为 `deprecated_member_use`，
+加上 `--fatal-infos` 就会失败。把生成器升级到 1.10，再运行一次 `dart run build_runner build`。
 
 ## 从 Cobalt 0.x 到 1.0
 

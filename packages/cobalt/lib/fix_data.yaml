@@ -1,0 +1,74 @@
+version: 1
+transforms:
+  - title: 'Rename to registerTransient'
+    date: 2026-11-28
+    element:
+      uris:
+        - 'cobalt.dart'
+        - 'package:cobalt_flutter/cobalt_flutter.dart'
+        - 'package:cobalt_go_router/cobalt_go_router.dart'
+      method: 'registerFactory'
+      inClass: 'CobaltScope'
+    changes:
+      - kind: 'rename'
+        newName: 'registerTransient'
+  - title: 'Rename to registerAsyncTransient'
+    date: 2026-11-28
+    element:
+      uris:
+        - 'cobalt.dart'
+        - 'package:cobalt_flutter/cobalt_flutter.dart'
+        - 'package:cobalt_go_router/cobalt_go_router.dart'
+      method: 'registerAsyncFactory'
+      inClass: 'CobaltScope'
+    changes:
+      - kind: 'rename'
+        newName: 'registerAsyncTransient'
+  - title: 'Rename to resolveKey'
+    date: 2026-11-28
+    element:
+      uris:
+        - 'cobalt.dart'
+        - 'package:cobalt_flutter/cobalt_flutter.dart'
+        - 'package:cobalt_go_router/cobalt_go_router.dart'
+      method: 'debugResolve'
+      inClass: 'CobaltScope'
+    changes:
+      - kind: 'rename'
+        newName: 'resolveKey'
+  - title: 'Rename to resolveKeyAsync'
+    date: 2026-11-28
+    element:
+      uris:
+        - 'cobalt.dart'
+        - 'package:cobalt_flutter/cobalt_flutter.dart'
+        - 'package:cobalt_go_router/cobalt_go_router.dart'
+      method: 'debugResolveAsync'
+      inClass: 'CobaltScope'
+    changes:
+      - kind: 'rename'
+        newName: 'resolveKeyAsync'
+  - title: 'Rename to resolveKeyWithParamAsync'
+    date: 2026-11-28
+    element:
+      uris:
+        - 'cobalt.dart'
+        - 'package:cobalt_flutter/cobalt_flutter.dart'
+        - 'package:cobalt_go_router/cobalt_go_router.dart'
+      method: 'debugResolveWithParamAsync'
+      inClass: 'CobaltScope'
+    changes:
+      - kind: 'rename'
+        newName: 'resolveKeyWithParamAsync'
+  - title: 'Rename to describeTree'
+    date: 2026-11-28
+    element:
+      uris:
+        - 'cobalt.dart'
+        - 'package:cobalt_flutter/cobalt_flutter.dart'
+        - 'package:cobalt_go_router/cobalt_go_router.dart'
+      method: 'debugDescribeTree'
+      inClass: 'CobaltScope'
+    changes:
+      - kind: 'rename'
+        newName: 'describeTree'

@@ -74,7 +74,7 @@ void main() {
           name: 'eager',
         )
         ..registerLazySingleton<Thing>(FnFactory((_) => Thing()), name: 'lazy')
-        ..registerFactory<Thing>(FnFactory((_) => Thing()), name: 'transient')
+        ..registerTransient<Thing>(FnFactory((_) => Thing()), name: 'transient')
         ..registerParamFactory<Thing, int>(
           FnParamFactory((_, _) => Thing()),
           name: 'param',
@@ -87,7 +87,7 @@ void main() {
           AsyncFnFactory((_) async => Thing()),
           name: 'lazyAsync',
         )
-        ..registerAsyncFactory<Thing>(
+        ..registerAsyncTransient<Thing>(
           AsyncFnFactory((_) async => Thing()),
           name: 'asyncTransient',
         )
@@ -125,7 +125,7 @@ void main() {
     test('an async build includes what it awaited', () async {
       final watching = _Watching();
       final scope = cobaltTestRoot(observers: [watching])
-        ..registerAsyncFactory<Thing>(
+        ..registerAsyncTransient<Thing>(
           AsyncFnFactory((_) async {
             await Future<void>.delayed(const Duration(milliseconds: 30));
             return Thing();
@@ -168,7 +168,7 @@ void main() {
     test('writes one creation record per build, with its time', () async {
       final recorded = _Recorded();
       final scope = cobaltTestRoot(observers: [recorded])
-        ..registerFactory<Thing>(FnFactory((_) => Thing()));
+        ..registerTransient<Thing>(FnFactory((_) => Thing()));
 
       scope
         ..get<Thing>()

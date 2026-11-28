@@ -78,7 +78,7 @@ void main() {
       final scope = cobaltTestRoot()
         ..hookAll<Loggable>(_Seen('loggable', log))
         ..registerLazySingleton<Api>(_Fn((_) => Api()))
-        ..registerFactory<Cache>(_Fn((_) => Cache()))
+        ..registerTransient<Cache>(_Fn((_) => Cache()))
         ..registerLazySingleton<Plain>(_Fn((_) => Plain()))
         ..registerParamFactory<Session, String>(const _SessionFactory());
 
@@ -99,7 +99,7 @@ void main() {
       final scope = cobaltTestRoot()
         ..hookAll<Loggable>(_Seen('loggable', log))
         ..registerLazySingleton<Api>(_Fn((_) => Api()))
-        ..registerFactory<Cache>(_Fn((_) => Cache()));
+        ..registerTransient<Cache>(_Fn((_) => Cache()));
 
       final first = scope.get<Api>();
       expect(scope.get<Api>(), same(first));
@@ -284,7 +284,7 @@ void main() {
       final events = <String>[];
       final scope = cobaltTestRoot()
         ..hookAll<Loggable>(_Released('hook', events))
-        ..registerFactory<Cache>(_Fn((_) => Cache()));
+        ..registerTransient<Cache>(_Fn((_) => Cache()));
 
       scope.get<Cache>();
       await scope.dispose();
@@ -317,7 +317,7 @@ void main() {
   test('a hook that throws fails the call that asked', () {
     final scope = cobaltTestRoot()
       ..hookAll<Loggable>(const _Throwing())
-      ..registerFactory<Cache>(_Fn((_) => Cache()));
+      ..registerTransient<Cache>(_Fn((_) => Cache()));
 
     expect(() => scope.get<Cache>(), throwsA(isA<StateError>()));
   });

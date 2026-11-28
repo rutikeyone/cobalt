@@ -40,7 +40,7 @@ void main() {
   CobaltScope reports({List<CobaltObserver> observers = const []}) =>
       cobaltTestRoot(observers: observers)
         ..registerLazySingleton<Store>(FnFactory((_) => Store('root')))
-        ..registerAsyncFactory<Report>(
+        ..registerAsyncTransient<Report>(
           AsyncFnFactory((resolver) async {
             await Future<void>.delayed(Duration.zero);
             return Report(source: resolver.get<Store>().label);
@@ -69,7 +69,7 @@ void main() {
     test('concurrent calls do not share a build', () async {
       var builds = 0;
       final scope = cobaltTestRoot()
-        ..registerAsyncFactory<Report>(
+        ..registerAsyncTransient<Report>(
           AsyncFnFactory((_) async {
             builds++;
             await Future<void>.delayed(Duration.zero);
@@ -101,7 +101,7 @@ void main() {
         ..registerLazyAsyncSingleton<Store>(
           AsyncFnFactory((_) async => Store('lazy')),
         )
-        ..registerAsyncFactory<Report>(
+        ..registerAsyncTransient<Report>(
           AsyncFnFactory(
             (resolver) async =>
                 Report(source: (await resolver.getAsync<Store>()).label),
@@ -115,7 +115,9 @@ void main() {
       final scope = cobaltTestRoot();
       await scope.init();
 
-      scope.registerAsyncFactory<Report>(AsyncFnFactory((_) async => Report()));
+      scope.registerAsyncTransient<Report>(
+        AsyncFnFactory((_) async => Report()),
+      );
 
       expect(await scope.getAsync<Report>(), isA<Report>());
     });
@@ -123,7 +125,7 @@ void main() {
     test('is not built by init', () async {
       var builds = 0;
       final scope = cobaltTestRoot()
-        ..registerAsyncFactory<Report>(
+        ..registerAsyncTransient<Report>(
           AsyncFnFactory((_) async {
             builds++;
             return Report();
@@ -138,7 +140,7 @@ void main() {
     test('getAllAsync builds one alongside the rest, in order', () async {
       final scope = cobaltTestRoot()
         ..registerSingleton<Report>(Report(source: 'eager'), name: 'a')
-        ..registerAsyncFactory<Report>(
+        ..registerAsyncTransient<Report>(
           AsyncFnFactory((_) async => Report(source: 'async')),
           name: 'b',
         );
@@ -201,7 +203,7 @@ void main() {
 
     test('a build that asks for its own key is a cycle, not a hang', () async {
       final scope = cobaltTestRoot()
-        ..registerAsyncFactory<Report>(
+        ..registerAsyncTransient<Report>(
           AsyncFnFactory((resolver) async {
             await Future<void>.delayed(Duration.zero);
             return resolver.getAsync<Report>();
@@ -289,9 +291,9 @@ void main() {
         scope.registrationOf(key)?.kind,
         CobaltRegistrationKind.asyncTransient,
       );
-      expect(await scope.debugResolveAsync(key), isA<Report>());
+      expect(await scope.resolveKeyAsync(key), isA<Report>());
       expect(
-        () => scope.debugResolve(key),
+        () => scope.resolveKey(key),
         throwsA(isA<CobaltAsyncTransientError>()),
       );
     });
@@ -300,6 +302,7 @@ void main() {
 
 final class _ReportScope implements CobaltScopeBuilder {
   @override
-  void build(CobaltScope scope) =>
-      scope.registerAsyncFactory<Report>(AsyncFnFactory((_) async => Report()));
+  void build(CobaltScope scope) => scope.registerAsyncTransient<Report>(
+    AsyncFnFactory((_) async => Report()),
+  );
 }

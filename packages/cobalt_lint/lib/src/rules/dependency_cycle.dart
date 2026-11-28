@@ -9,7 +9,7 @@ import 'package:analyzer/error/error.dart';
 
 /// Reports an injectable class that depends, eventually, on itself.
 ///
-/// The build already rejects such a graph — `layeredTopologicalSort` cannot
+/// The build already rejects such a graph — `sortIntoLevels` cannot
 /// drain it and names the loop. This is the same answer earlier, in the
 /// editor, from a coarser view: see [CobaltRegistrationIndex] for what the rule
 /// cannot see, and why a name two declarations both claim is dropped from the

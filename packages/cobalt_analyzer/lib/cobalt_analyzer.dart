@@ -8,8 +8,10 @@
 /// which is what keeps the build system out of the analysis server.
 library;
 
-export 'package:cobalt/cobalt.dart'
-    show CobaltCycleError, layeredTopologicalSort;
+export 'package:cobalt/cobalt.dart' show CobaltCycleError;
+export 'package:cobalt/src/graph/layered_levels.dart';
+export 'package:cobalt/src/graph/topological_sort.dart'
+    hide CobaltDependenciesOf;
 // The IR exposes these in its own public API — `CobaltInjectableClass.lifetime`
 // is a CobaltLifetime — so a reader of the model needs them to say anything
 // about what it read.

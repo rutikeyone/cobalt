@@ -197,13 +197,16 @@ cd examples/manual_mode && dart run
 | `registerLazySingleton<T>(factory)` | 首次解析时 | 是 |
 | `registerAsyncSingleton<T>(factory)` | 在 `init()` 中，按依赖顺序 | 是 |
 | `registerLazyAsyncSingleton<T>(factory)` | 首次 `getAsync` 时 | 是 |
-| `registerFactory<T>(factory)` | 每次解析 | 否 |
-| `registerAsyncFactory<T>(factory)` | 每次 `getAsync` | 否 |
+| `registerTransient<T>(factory)` | 每次解析 | 否 |
+| `registerAsyncTransient<T>(factory)` | 每次 `getAsync` | 否 |
 | `registerParamFactory<T, P>(factory)` | 每次解析，带一个参数 | 否 |
 | `registerAsyncParamFactory<T, P>(factory)` | 每次 `getAsyncWithParam`，带一个参数 | 否 |
 
 「是否持有」就是全部区别，它也决定了销毁：作用域释放它持有的东西，
 而瞬态对象不归它释放——见 [§7](#7-关闭你注册的东西)。
+
+`registerTransient` 和 `registerAsyncTransient` 在 1.10 之前叫 `registerFactory` 和
+`registerAsyncFactory`。旧名称仍可使用，但已弃用，将在 2.0 中移除；`dart fix --apply` 会替你改名。
 
 `name` 限定符让同一类型的第二个注册合法，因为键是类型**加**名字：
 
@@ -258,9 +261,18 @@ info?.isOverridden;          // 是否由覆盖提供
 则在不构建任何东西的前提下列出一个构建器会注册什么。`describeTree()` 用于阅读而非解析：其文本格式在任何版本中都可能变化。
 
 它们取代了只读的 `debug…` 成员（`debugDescribeTree`、`debugKindOf`、`debugDecoratorsOf` 等）。
-这些成员仍可使用，但已弃用，将在 2.0 中移除。只有 `debugResolve…` 成员仍标注 `@experimental`：
-不受 semver 约束，可能在次版本中变化，较新的分析器会在其他包使用它们时报告 `experimental_member_use`。
-用于测试没问题；不要在其上构建。
+这些成员仍可使用，但已弃用，将在 2.0 中移除。
+
+要按键而不是按类型解析——遍历 `keys` 的工具需要这样做，因为 Dart 无法把 `Type` 变回类型参数——
+请用 `resolveKey`、`resolveKeyAsync` 和 `resolveKeyWithParamAsync`：
+
+```dart
+final engine = await scope.resolveKeyAsync(const CobaltKey(SearchEngine));
+```
+
+它们抛出的错误与 `get`、`getAsync` 和 `getAsyncWithParam` 相同，对没有任何注册的键返回 null，
+并且属于稳定 API。它们取代了标注 `@experimental` 的 `debugResolve…` 成员；这些成员自 1.10 起弃用，
+将在 2.0 中移除。`dart fix --apply` 会替你改名，`debugResolveWithParam` 除外：它的替代返回 `Future`。
 
 ---
 
@@ -538,7 +550,7 @@ scope.registerAsyncSingleton<Isar>(
 );
 ```
 
-`dispose:` 只存在于作用域会持有的注册上。`registerFactory` 和 `registerParamFactory` 没有这个参数，
+`dispose:` 只存在于作用域会持有的注册上。`registerTransient` 和 `registerParamFactory` 没有这个参数，
 因为瞬态对象不归作用域关闭——这个情况在构造上就无法表达，而不是留到运行时去检查。
 如果一个瞬态对象拥有某样东西，那么使用它的人也一并拥有。
 
@@ -743,7 +755,7 @@ class ReportFactory implements CobaltAsyncFactory<Report> {
       resolver.get<ReportService>().assemble();
 }
 
-scope.registerAsyncFactory<Report>(const ReportFactory());
+scope.registerAsyncTransient<Report>(const ReportFactory());
 
 final report = await scope.getAsync<Report>();
 ```
@@ -752,7 +764,7 @@ final report = await scope.getAsync<Report>();
 所以也可以在之后注册，而异步单例不能在自己的 `dependsOn` 里指名它。它的工厂可以通过 `getAsync` 等待惰性注册；
 如果构建过程通过自己的 await 又去请求正在构建的键，会得到 `CobaltCycleError`，而不是挂起。同步读取——`get`、
 `getOrNull`、`getAll`——会抛出指明 `getAsync` 的 `CobaltAsyncTransientError`。在测试中，用
-`CobaltOverride.transient` 换成一个同步的替身。
+`CobaltOverride.transient` 换成一个同步的替身，或用 `CobaltOverride.asyncTransient` 换成异步的替身。
 
 `CobaltAsyncBuilder<Report>` 会在 widget 树里等待它，并在此期间显示 `loading`；每次 `retry` 都会构建一个新实例。组件不会关闭它，所以这适合没有资源要释放的 transient；持有资源的实例要由使用它的代码自己关闭。
 
@@ -1088,12 +1100,28 @@ final scope = cobaltTestRoot(
 )..runBuilder(const AppScope());
 ```
 
-`.value` 接收一个已经构建好的对象，`.lazy` 和 `.transient` 接收工厂，
-`CobaltParamOverride<T, P>` 接收参数化工厂。`cobaltTestScope(overrides:)` 和
+`.value` 接收一个已经构建好的对象，`.lazy` 和 `.transient` 接收工厂，`.asyncSingleton`、`.lazyAsync`
+和 `.asyncTransient` 接收异步工厂，`CobaltParamOverride<T, P>` 接收参数化工厂。`cobaltTestScope(overrides:)` 和
 `CobaltApplication.start(overrides:)` 接收同一个列表；`CobaltAppScope(overrides: () => [...])`
 接收一个函数，每次启动都会调用，这样重启拿到的不会是上一个图已经关闭的值。
 在应用里，这就是风味构建或调试菜单。覆盖从不静默：观察者会收到 `onRegistrationOverridden`，
 `overriddenKeys` 会列出被替换的键。
+
+异步形式在作用域中构建替身，方式与同名注册相同。`.asyncSingleton` 在 `init()` 期间构建，接收
+`dependsOn` 和 `dispose`，因此替身仍会等待它需要的东西：
+
+```dart
+overrides: [
+  CobaltOverride<Database>.asyncSingleton(
+    const InMemoryDatabaseFactory(),
+    dependsOn: {const CobaltKey(Settings)},
+  ),
+],
+```
+
+`.lazyAsync` 只由第一次 `getAsync` 构建，`.asyncTransient` 则由每一次 `getAsync` 构建。如果用它们替换一个消费者用同步 `get`
+读取的依赖，无论消费者的 `dependsOn` 怎么写，启动都会失败；这样的依赖请用 `.value` 或
+`.asyncSingleton` 替换。
 
 `CobaltScopeWidget`、scoped widget 以及每个持有流程的路由也接受 `overrides`——一个在每次创建其作用域时调用的函数。
 在 widget 测试里挂载单个界面并换上替身，用的就是它。它们替换的是这个作用域注册的内容；祖先拥有的键要在祖先上覆盖，

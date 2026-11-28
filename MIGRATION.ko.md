@@ -42,13 +42,13 @@ GetIt.I.registerSingleton<Database>(app.get<Database>());
 
 | get_it | Cobalt |
 |---|---|
-| `registerFactory<T>(() => T())` | `registerFactory<T>(const TFactory())` |
+| `registerFactory<T>(() => T())` | `registerTransient<T>(const TFactory())` |
 | `registerSingleton<T>(instance)` | `registerSingleton<T>(instance)` |
 | `registerLazySingleton<T>(() => T())` | `registerLazySingleton<T>(const TFactory())` |
 | `registerSingletonAsync<T>(() async => …)` | `registerAsyncSingleton<T>(const TFactory())` |
 | `registerSingletonWithDependencies<T>(…, dependsOn: [A])` | `registerAsyncSingleton<T>(…, dependsOn: {CobaltKey(A)})` |
 | `registerLazySingletonAsync<T>(() async => …)` | `registerLazyAsyncSingleton<T>(const TFactory())` |
-| `registerFactoryAsync<T>(() async => …)` | `registerAsyncFactory<T>(const TFactory())`, `getAsync`로 읽습니다 |
+| `registerFactoryAsync<T>(() async => …)` | `registerAsyncTransient<T>(const TFactory())`, `getAsync`로 읽습니다 |
 | `registerFactoryParam<T, P, void>((p, _) => …)` | `registerParamFactory<T, P>(const TFactory())` |
 | `registerFactoryParamAsync<T, P, void>((p, _) async => …)` | `registerAsyncParamFactory<T, P>(const TFactory())`, `getAsyncWithParam`으로 읽습니다 |
 | `getIt<T>()` / `getIt.get<T>()` | `scope.get<T>()` |
@@ -295,6 +295,22 @@ class CounterCubit extends Cubit<int> with CobaltBloc {}
 
 7단계가 마지막인 것은 의도적입니다. 코드 생성은 이미 신뢰하고 있어야 할 런타임 위의
 편의 기능입니다.
+
+## 1.x 안에서: 1.10의 새 이름
+
+1.10에서는 몇몇 멤버의 이름이 바뀝니다. 컴파일이 깨지는 것은 없으며, 옛 이름은 2.0에서 제거됩니다.
+
+- `registerFactory` → `registerTransient`, `registerAsyncFactory` → `registerAsyncTransient`
+- `debugResolve`, `debugResolveAsync`, `debugResolveWithParamAsync` → `resolveKey`,
+  `resolveKeyAsync`, `resolveKeyWithParamAsync`. `debugResolveWithParam` →
+  `await resolveKeyWithParamAsync(...)`는 직접 바꿉니다.
+- `cobaltShellRoute(...)` → `CobaltShellRoute(...)`
+
+`dart fix --apply`가 `debugResolveWithParam`을 제외한 이름 변경을 처리합니다.
+
+`cobalt_generator`는 `cobalt`와 함께 올리십시오. 1.9 제너레이터를 1.10 코어와 함께 쓰면 `cobalt.g.dart`에 여전히
+`registerFactory`와 `registerAsyncFactory`를 쓰며, `dart analyze`는 이를 `deprecated_member_use`로 보고하고
+`--fatal-infos`에서는 실패합니다. 제너레이터를 1.10으로 올리고 `dart run build_runner build`를 다시 실행하십시오.
 
 ## Cobalt 0.x에서 1.0으로
 

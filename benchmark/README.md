@@ -17,7 +17,7 @@ compiler has warmed up and are not what an app ships.
 | Scenario | Per | Cobalt | get_it |
 |---|---|---|---|
 | get a built singleton | `get` | lazy singleton, already built | the same |
-| build a transient with two dependencies | `get` | `registerFactory`, two lazy singletons | the same |
+| build a transient with two dependencies | `get` | `registerTransient`, two lazy singletons | `registerFactory`, two lazy singletons |
 | register 200, then get each once | graph | fresh root scope, 200 named lazy singletons, each on the one before | fresh `GetIt.asNewInstance()`, `instanceName` |
 | start 20 async singletons | start | `registerAsyncSingleton` ×20 + `init()` | `registerSingletonAsync` ×20 + `allReady()` |
 | the transient, with an empty observer | `get` | a `CobaltObserver` that overrides nothing | — |

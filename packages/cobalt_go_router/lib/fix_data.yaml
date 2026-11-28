@@ -1,0 +1,10 @@
+version: 1
+transforms:
+  - title: 'Rename to CobaltShellRoute'
+    date: 2026-11-28
+    element:
+      uris: ['cobalt_go_router.dart']
+      function: 'cobaltShellRoute'
+    changes:
+      - kind: 'rename'
+        newName: 'CobaltShellRoute'

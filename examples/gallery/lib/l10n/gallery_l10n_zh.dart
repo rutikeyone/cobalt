@@ -187,7 +187,7 @@ class GalleryL10nZh extends GalleryL10n {
 
   @override
   String get asyncTransientPoint1 =>
-      'registerAsyncFactory，或在 @CobaltInit 类上加 @cobaltTransient，每次 getAsync 都构建一个新的';
+      'registerAsyncTransient，或在 @CobaltInit 类上加 @cobaltTransient，每次 getAsync 都构建一个新的';
 
   @override
   String get asyncTransientPoint2 => 'init() 从不构建它，作用域一个也不持有——拿到的由调用方拥有';

@@ -2,6 +2,11 @@
 
 - A scope in the new `CobaltScopeState.failed` is shown in the failure
   colour in the scope tree. Requires `cobalt` 1.10.0.
+- `CreatedView`, `EventLogView`, `RecordDetailSheet`, `RegistrationView` and
+  `ScopeTreeView` are deprecated: they are parts of `CobaltInspectorScreen`,
+  not meant for applications, and leave the public API in 2.0.
+- Building a registration from its detail sheet goes through
+  `CobaltScope.resolveKeyAsync`.
 
 ## 1.9.3
 

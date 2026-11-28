@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cobalt/src/factory/cobalt_async_factory.dart';
 import 'package:cobalt/src/factory/cobalt_factory.dart';
 import 'package:cobalt/src/key/cobalt_key.dart';
 import 'package:cobalt/src/scope/cobalt_scope.dart';
@@ -32,8 +33,12 @@ abstract interface class CobaltOverride<T extends Object> {
   ///
   /// The scope owns [value] and disposes it like any registered singleton;
   /// [dispose] closes one that implements neither `Disposable` nor
-  /// `AsyncDisposable`. This is also the way to replace an async registration,
-  /// eager or lazy: build the double first and hand it over.
+  /// `AsyncDisposable`. This is one way to replace an async registration,
+  /// eager or lazy: build the double first and hand it over. The other is
+  /// [CobaltOverride.asyncSingleton], [CobaltOverride.lazyAsync] or
+  /// [CobaltOverride.asyncTransient], which build it in the scope. The last
+  /// two are built only by `getAsync`, so a `get` before that throws, and
+  /// replace no dependency a consumer reads with `get` during startup.
   const factory CobaltOverride.value(
     T value, {
     String? name,
@@ -56,6 +61,24 @@ abstract interface class CobaltOverride<T extends Object> {
     CobaltFactory<T> factory, {
     String? name,
   }) = _TransientOverride<T>;
+
+  const factory CobaltOverride.asyncSingleton(
+    CobaltAsyncFactory<T> factory, {
+    String? name,
+    Set<CobaltKey> dependsOn,
+    FutureOr<void> Function(T instance)? dispose,
+  }) = _AsyncSingletonOverride<T>;
+
+  const factory CobaltOverride.lazyAsync(
+    CobaltAsyncFactory<T> factory, {
+    String? name,
+    FutureOr<void> Function(T instance)? dispose,
+  }) = _LazyAsyncOverride<T>;
+
+  const factory CobaltOverride.asyncTransient(
+    CobaltAsyncFactory<T> factory, {
+    String? name,
+  }) = _AsyncTransientOverride<T>;
 
   /// The key this override replaces.
   CobaltKey get key;
@@ -108,5 +131,64 @@ final class _TransientOverride<T extends Object> implements CobaltOverride<T> {
 
   @override
   void applyTo(CobaltScope scope) =>
-      scope.registerFactory<T>(factory, name: name);
+      scope.registerTransient<T>(factory, name: name);
+}
+
+final class _AsyncSingletonOverride<T extends Object>
+    implements CobaltOverride<T> {
+  const _AsyncSingletonOverride(
+    this.factory, {
+    this.name,
+    this.dependsOn = const {},
+    this.dispose,
+  });
+
+  final CobaltAsyncFactory<T> factory;
+  final String? name;
+  final Set<CobaltKey> dependsOn;
+  final FutureOr<void> Function(T instance)? dispose;
+
+  @override
+  CobaltKey get key => CobaltKey(T, name: name);
+
+  @override
+  void applyTo(CobaltScope scope) => scope.registerAsyncSingleton<T>(
+    factory,
+    name: name,
+    dependsOn: dependsOn,
+    dispose: dispose,
+  );
+}
+
+final class _LazyAsyncOverride<T extends Object> implements CobaltOverride<T> {
+  const _LazyAsyncOverride(this.factory, {this.name, this.dispose});
+
+  final CobaltAsyncFactory<T> factory;
+  final String? name;
+  final FutureOr<void> Function(T instance)? dispose;
+
+  @override
+  CobaltKey get key => CobaltKey(T, name: name);
+
+  @override
+  void applyTo(CobaltScope scope) => scope.registerLazyAsyncSingleton<T>(
+    factory,
+    name: name,
+    dispose: dispose,
+  );
+}
+
+final class _AsyncTransientOverride<T extends Object>
+    implements CobaltOverride<T> {
+  const _AsyncTransientOverride(this.factory, {this.name});
+
+  final CobaltAsyncFactory<T> factory;
+  final String? name;
+
+  @override
+  CobaltKey get key => CobaltKey(T, name: name);
+
+  @override
+  void applyTo(CobaltScope scope) =>
+      scope.registerAsyncTransient<T>(factory, name: name);
 }

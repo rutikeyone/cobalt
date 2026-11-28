@@ -71,7 +71,7 @@ build_runner again.
 
 ### CobaltAsyncTransientError
 
-비동기 트랜지언트(`registerAsyncFactory`, 또는 `@CobaltInit` 클래스의 `@cobaltTransient`)에 `get`을
+비동기 트랜지언트(`registerAsyncTransient`, 또는 `@CobaltInit` 클래스의 `@cobaltTransient`)에 `get`을
 호출했습니다. 호출할 때마다 새로 빌드되므로 매번 기다려야 합니다.
 
 - `await scope.getAsync<T>()`를 사용하고, 목록이라면 `getAllAsync`를 사용하십시오. 린트 규칙

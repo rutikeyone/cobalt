@@ -29,7 +29,7 @@
 | **소유권과 해제** | 스코프는 자신이 빌드한 것을 **생성** 순서의 역순(LIFO)으로, 최선을 다하는(best-effort) 방식으로 해제하며, 트리 전체가 기한 하나를 공유합니다 |
 | **두 단계 시작** | `@CobaltBootstrap`은 컨테이너가 생기기 전에, `@CobaltInit`은 컨테이너 안에서 실행되며, `start`가 반환되기 전에 둘 다 완료를 기다립니다 |
 | **지연 비동기 싱글턴** | 시작할 때가 아니라 첫 `getAsync`가 빌드합니다. 앱과 수명이 같지만 필요로 하는 화면은 적은, 비용이 큰 객체에 알맞습니다 |
-| **비동기 트랜지언트** | `registerAsyncFactory`, 또는 `@CobaltInit` 클래스에 붙인 `@cobaltTransient`: `getAsync`마다 스코프가 보유하지 않는 새 인스턴스를 빌드하고 기다립니다 |
+| **비동기 트랜지언트** | `registerAsyncTransient`, 또는 `@CobaltInit` 클래스에 붙인 `@cobaltTransient`: `getAsync`마다 스코프가 보유하지 않는 새 인스턴스를 빌드하고 기다립니다 |
 | **위상 정렬** | 비동기 초기화는 Kahn 알고리즘으로 계층화됩니다. 독립된 브랜치는 `Future.wait`로 함께 실행되고, 순환이 있으면 그 순환을 지목하며 빌드가 실패합니다 |
 | **프로퍼티 주입** | `late final` 필드를 생성된 믹스인이 채우므로, 협력 객체가 다섯 개인 클래스도 생성자가 비어 있습니다 |
 | **컴파일 타임 완전성** | 아무것도 등록하지 않은 의존성은 빌드를 실패시키며, 빠진 것을 한 번에 모두 알려 줍니다 |
@@ -105,15 +105,24 @@ CI의 `verify` 작업은 모든 것을 Flutter 3.38.9에서 실행하고, `forwa
   여러분이 *구현하는* 것, 즉 팩토리, 데코레이터, 싱크, `Disposable`은 메이저 릴리스에서만 멤버가
   늘어납니다.
 
-두 가지는 의도적으로 이 규칙 밖에 있습니다. 인스펙터와 `cobalt_test`가 해석에 사용하는 `CobaltScope`의
-`debugResolve…` 멤버는 `@experimental`로 표시되어 있으며 마이너 릴리스에서 바뀔 수 있습니다. 새로운 analyzer는
-다른 패키지의 각 사용처를 `experimental_member_use`로 표시하는데, 바로 그것이 목적입니다. 의도한 곳에서는
-무시하십시오. 그리고 `cobalt_analyzer`는 제너레이터와 린트 플러그인의 내부 패키지입니다. 그 API는 semver가 아니라
-두 패키지의 필요를 따르므로, 이 패키지가 아니라 두 패키지에 의존하십시오.
+한 가지는 의도적으로 이 규칙 밖에 있습니다. `cobalt_analyzer`는 제너레이터와 린트 플러그인의 내부
+패키지입니다. 그 API는 semver가 아니라 두 패키지의 필요를 따르므로, 이 패키지가 아니라 두 패키지에 의존하십시오.
 
-읽기 전용 `debug…` 멤버(`debugKindOf`, `debugDescribeTree` 등)는 예외가 아닙니다. 1.2에서
-`registrationOf`, `describeTree()`를 비롯한 나머지 조회 API로 대체되어 deprecated가 되었고, 다른 deprecated
-멤버와 마찬가지로 1.x 동안 그대로 유지되다가 2.0에서 제거됩니다.
+키로 해석하는 기능은 1.10부터 안정 API입니다. 인스펙터와 `cobalt_test`가 해석에 사용하는 `resolveKey`,
+`resolveKeyAsync`, `resolveKeyWithParamAsync`입니다. 이들이 대체하는 `@experimental` `debugResolve…` 멤버는
+제거될 때까지 semver 밖에 남습니다.
+
+deprecated 상태이며 1.x 동안 그대로 유지되다가 2.0에서 제거되는 것:
+
+- 읽기 전용 `debug…` 멤버(`debugKindOf`, `debugDescribeTree` 등). 1.2부터 `registrationOf`, `describeTree()`를
+  비롯한 나머지 조회 API로 대체되었습니다.
+- `registerFactory`와 `registerAsyncFactory`. 1.10에서 `registerTransient`와 `registerAsyncTransient`로
+  이름이 바뀌었습니다. 그리고 `debugResolve…` 멤버.
+- `cobaltShellRoute`. `CobaltShellRoute` 생성자로 대체되었습니다.
+- 앱용이 아닌데 공개되어 있던 것: `layeredTopologicalSort`, `CobaltDependenciesOf`, `CobaltScopedChild`,
+  `CobaltWidgetScopeBuilder`, `CobaltStatefulScopeBuilder`, `CobaltScopedStateChild`와 인스펙터의 내부 위젯.
+
+`dart fix --apply`가 이름 변경을 처리하며, 나머지는 직접 바꿔야 합니다.
 
 이전 0.x 릴리스에서 옮겨 오는 경우: [MIGRATION](../MIGRATION.ko.md#cobalt-0x에서-10으로)에 코드 컴파일을 깨뜨리는
 모든 변경과 그 대처 방법이 정리되어 있습니다.

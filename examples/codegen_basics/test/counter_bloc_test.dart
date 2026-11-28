@@ -74,7 +74,7 @@ void main() {
 
   test('a child scope overrides one generated registration', () {
     final session = app.push('session')
-      ..registerFactory<CounterBloc>(const CounterBlocOverride())
+      ..registerTransient<CounterBloc>(const CounterBlocOverride())
       ..registerLazySingleton<Telemetry>(const LoudTelemetryFactory());
 
     session.get<CounterBloc>().increment();

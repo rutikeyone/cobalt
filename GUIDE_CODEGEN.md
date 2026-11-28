@@ -786,8 +786,11 @@ through `Future.wait`; only what actually depends waits.
 A constructor parameter is an ordering edge of its own. When it takes an async registration of the
 same scope, the generator adds that key to `dependsOn`, so `SearchIndex` above waits for `Database`
 without saying so. A dependency the parent scope registers needs nothing: the parent finished its
-`init()` before the child opened. An override of the dependency does not break the start either:
-the scope does not wait for a key an override replaced.
+`init()` before the child opened. An override of the dependency does not break the start either,
+as long as it builds nothing asynchronously or is an `.asyncSingleton`: the scope does not wait for
+a key `.value` replaced, and waits for an `.asyncSingleton` as for the registration. A `.lazyAsync`
+or `.asyncTransient` in place of such a dependency fails the start, because the generated consumer
+reads it with a synchronous `get`.
 
 `dependsOn` by hand is an ordering edge, not an injection, and what you write is merged with what
 is derived. Write it for an order with no injection behind it, and for the three cases the
@@ -867,7 +870,7 @@ final report = await scope.getAsync<Report>();
 ```
 
 On a module member returning a `Future`, the same is `@cobaltTransient`. The generator registers it
-with `registerAsyncFactory`, and its factory awaits `getAsync` for every lazy dependency. The same
+with `registerAsyncTransient`, and its factory awaits `getAsync` for every lazy dependency. The same
 three things are build errors as for a lazy registration — a synchronous or eager async class
 injecting it, an `@injected` field of its type, and a `dependsOn` naming it — and two more on the
 class itself: `lazy: true`, because a lazy registration is one shared instance, and `dependsOn`,
@@ -1381,12 +1384,18 @@ final scope = await cobaltTestScope(
 `startCobalt(overrides: [...])` takes the same list, and `CobaltAppScope(overrides: () => [...])`
 a function called on every start, so a restart does not get back a value the previous graph already
 closed — a flavour or a debug menu is the case in an app. `.value` takes a built object, `.lazy` and
-`.transient` a factory, and `CobaltParamOverride<T, P>` a parameterized one. An eager singleton is
+`.transient` a factory, `.asyncSingleton`, `.lazyAsync` and `.asyncTransient` an async factory, and
+`CobaltParamOverride<T, P>` a parameterized one. An eager singleton is
 emitted as `registerEagerSingleton`, so an overridden one is never built at all.
 
 An override is never silent: observers receive `onRegistrationOverridden`, and `overriddenKeys`
 lists what is replaced. Name the type argument — inside the list Dart infers it as `Object`, which
 the scope refuses as soon as it is created.
+
+`.asyncSingleton` is built during `init()` and takes `dependsOn` and `dispose`, so a double of an
+`@CobaltInit` class still waits for what it needs. `.lazyAsync` is built only by the first
+`getAsync`, and `.asyncTransient` by every one: in place of a dependency a consumer reads with a
+synchronous `get`, they fail the start — use `.value` or `.asyncSingleton` there.
 
 `CobaltScopeWidget`, the scoped widgets and every flow-owning route take `overrides` too, as a
 function called each time their scope is created — the way to mount one screen in a widget test with

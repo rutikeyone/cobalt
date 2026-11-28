@@ -43,7 +43,10 @@ void main() {
                   }),
                 )
                 ..registerSingleton<Clock>(const Clock())
-                ..registerFactory<Api>(FnFactory((_) => RealApi()), name: 'cdn')
+                ..registerTransient<Api>(
+                  FnFactory((_) => RealApi()),
+                  name: 'cdn',
+                )
                 ..decorate<Api>(_named('Retrying'), debugLabel: 'Retrying')
                 ..decorateAll<Api>(_named('Logging'), debugLabel: 'Logging'),
             ),
@@ -83,7 +86,7 @@ scope "app"
         ..registerAsyncSingleton<Clock>(
           AsyncFnFactory((_) async => const Clock()),
         )
-        ..registerAsyncFactory<Cart>(AsyncFnFactory((_) async => Cart()));
+        ..registerAsyncTransient<Cart>(AsyncFnFactory((_) async => Cart()));
 
       expect(describeGraph(app), '''
 scope "app"
