@@ -1,7 +1,10 @@
 ## 1.10.0
 
-- No code changes in this package. Only the repository's release tooling
-  changed.
+- No code changes in this package. 1.10.0 adds `registerTransient`,
+  `resolveKey` and a `failed` scope state in `cobalt`, and deprecates the
+  names 2.0 removes; `dart fix --apply` renames `registerFactory`,
+  `registerAsyncFactory`, three `debugResolve*` methods and
+  `debugDescribeTree`.
 
 ## 1.9.3
 

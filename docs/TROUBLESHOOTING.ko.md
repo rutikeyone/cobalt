@@ -107,7 +107,7 @@ build_runner again.
 
 `getWithParam`에 넘긴 값이 등록이 받는 타입과 다릅니다. 대개 필드 이름이나 순서가 다른 record입니다.
 
-- 선언된 타입을 정확히 넘기십시오. 제너레이터를 쓴다면 생성된 `$<Class>Args` record를 만드십시오.
+- 선언된 타입을 정확히 넘기십시오. 제너레이터를 쓴다면 생성된 `<Class>Args` record를 만드십시오.
 
 ### CobaltCycleError
 

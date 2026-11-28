@@ -5,9 +5,10 @@
 # Cobalt next to other packages
 
 Which package to pick for the dependencies of a Dart or Flutter app, and when Cobalt is not the
-answer. What this page says about other packages was checked on 2026-10-24 against pub.dev and
-their documentation, for get_it 9.3.0, injectable 3.0.0, riverpod 3.4.3, provider 6.1.5+1 and
-yx_scope 1.2.2. They move on, and the [sources](#sources) lead to their current state.
+answer. What this page says about other packages was checked on 2026-11-28 against pub.dev and
+their documentation, for get_it 9.3.0, injectable 3.0.0, riverpod 3.5.0, provider 6.1.5+1,
+yx_scope 1.2.2 and inject.dart (`inject_annotation` 1.2.2). They move on, and the
+[sources](#sources) lead to their current state.
 
 ## In one line each
 
@@ -18,21 +19,22 @@ yx_scope 1.2.2. They move on, and the [sources](#sources) lead to their current 
   overrides.
 - **provider** puts objects into the widget tree.
 - **yx_scope** builds containers by hand, with nested scopes the compiler checks.
+- **inject.dart** writes the container at compile time from constructors, after Dagger: nothing is
+  looked up at run time, and a missing binding fails the build.
 - **Cobalt** is a container whose scopes form a tree and close what they built. The generator
   checks the graph when it runs, and code written by hand joins the same graph.
 
 ## Side by side
 
-| | Cobalt | get_it | injectable | riverpod | provider | yx_scope |
-|---|---|---|---|---|---|---|
-| **Scopes** | a tree: any scope can have children, siblings included | one stack: `pushNewScope`, `popScope`, named scopes | get_it's stack: `@Scope` generates `init<Name>Scope` | one container; `ProviderScope` overrides for a subtree, `autoDispose` per provider | the widget subtree | containers nested to any depth; `ScopeHolder` creates and drops one |
-| **Closing** | disposing a scope closes everything it built, newest first | `popScope` disposes the scope's objects in reverse registration order | `@disposeMethod`, `dispose:` | `ref.onDispose`; `autoDispose` once nothing listens | `dispose:` when the widget leaves | `drop` disposes the scope's dependencies |
-| **A missing dependency** | fails `build_runner`, naming every gap; by hand, at the first `get` or in a test with `expectGraphResolves` | at the first `get` | a warning while generating; an error with `throwOnMissingDependencies: true` | nothing to register: a provider is a global declaration | `ProviderNotFoundException` at runtime | checked by the compiler: dependencies are fields of the container |
-| **Code generation** | optional; generated and hand-written registrations share one graph | none | it is the generator | optional (`riverpod_generator`) | none | none |
-| **Async start** | async singletons start in dependency order, independent ones in parallel, with a timeout | async singletons, `dependsOn`, `allReady()` | `@preResolve`: awaited before registration | `FutureProvider`; the order follows what each one awaits | `FutureProvider` widget | async dependencies, initialized with their scope |
-| **Without Flutter** | yes | yes | yes | yes (`riverpod`) | no | yes (`yx_scope`) |
-| **Swapping in tests** | an override replaces a registration where it lives; no global, so tests run in parallel | `allowReassignment`, `reset()`; one global `GetIt.I` by default | as get_it | overrides on `ProviderContainer` or `ProviderScope` | other providers around the widget | not described on its pub.dev page |
-| **pub.dev likes / downloads in 30 days** | 5 / 1.6K | 4.7K / 2.4M | 1.5K / 396K | 4.0K / 4.1M | 11K / 1.1M | 72 / 8.6K |
+| | Cobalt | get_it | injectable | riverpod | provider | yx_scope | inject.dart |
+|---|---|---|---|---|---|---|---|
+| **Scopes** | a tree: any scope can have children, siblings included | one stack: `pushNewScope`, `popScope`, named scopes | get_it's stack: `@Scope` generates `init<Name>Scope` | one container; `ProviderScope` overrides for a subtree, `autoDispose` per provider | the widget subtree | containers nested to any depth; `ScopeHolder` creates and drops one | a component; a `@subcomponent` is a child that sees its parent's bindings, one per session for example |
+| **Closing** | disposing a scope closes everything it built, newest first | `popScope` disposes the scope's objects in reverse registration order | `@disposeMethod`, `dispose:` | `ref.onDispose`; `autoDispose` once nothing listens | `dispose:` when the widget leaves | `drop` disposes the scope's dependencies | no dispose hooks documented: a dropped subcomponent takes what it held with it; in Flutter `ViewModelBuilder` calls `dispose()` |
+| **A missing dependency** | fails `build_runner`, naming every gap; by hand, at the first `get` or in a test with `expectGraphResolves` | at the first `get` | a warning while generating; an error with `throwOnMissingDependencies: true` | nothing to register: a provider is a global declaration | `ProviderNotFoundException` at runtime | checked by the compiler: dependencies are fields of the container | fails `build_runner`, as do a cycle and a mismatched type |
+| **Code generation** | optional; generated and hand-written registrations share one graph | none | it is the generator | optional (`riverpod_generator`) | none | none | required (`inject_generator`) |
+| **Async start** | async singletons start in dependency order, independent ones in parallel, with a timeout | async singletons, `dependsOn`, `allReady()` | `@preResolve`: awaited before registration | `FutureProvider`; the order follows what each one awaits | `FutureProvider` widget | async dependencies, initialized with their scope | `@asynchronous` awaits a provider that returns a `Future`; what needs it is declared `Future<T>` |
+| **Without Flutter** | yes | yes | yes | yes (`riverpod`) | no | yes (`yx_scope`) | yes (`inject_flutter` is optional) |
+| **Swapping in tests** | an override replaces a registration where it lives; no global, so tests run in parallel | `allowReassignment`, `reset()`; one global `GetIt.I` by default | as get_it | overrides on `ProviderContainer` or `ProviderScope` | other providers around the widget | not described on its pub.dev page | of two modules binding one type and qualifier the later wins, so the test module goes last; a component takes prebuilt modules |
 
 ## When Cobalt is not needed
 
@@ -61,13 +63,12 @@ piece by piece, and lists what Cobalt does not have.
 
 ## Sources
 
-Checked on 2026-10-24:
+Checked on 2026-11-28:
 [get_it](https://pub.dev/packages/get_it) and
 [its scopes](https://flutter-it.dev/documentation/get_it/scopes),
 [injectable](https://pub.dev/packages/injectable) and
 [`InjectableInit`](https://github.com/Milad-Akarie/injectable/blob/master/injectable/lib/src/injectable_annotations.dart),
 [riverpod](https://pub.dev/packages/riverpod),
 [provider](https://pub.dev/packages/provider),
-[yx_scope](https://pub.dev/packages/yx_scope). Likes and downloads come from the pub.dev API
-(`/api/packages/<name>/score`); for riverpod they are the `riverpod` package's, without
-`flutter_riverpod`.
+[yx_scope](https://pub.dev/packages/yx_scope),
+[inject.dart](https://pub.dev/packages/inject_annotation).

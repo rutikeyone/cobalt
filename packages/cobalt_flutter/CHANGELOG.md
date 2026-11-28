@@ -10,6 +10,8 @@
 - `CobaltScopedChild`, `CobaltWidgetScopeBuilder`, `CobaltStatefulScopeBuilder`
   and `CobaltScopedStateChild` are deprecated: they are parts of the scoped
   widgets, not meant for applications, and leave the public API in 2.0.
+- The pub.dev description says "scoped dependency injection", and
+  `service-locator` is a new topic.
 
 ## 1.9.3
 

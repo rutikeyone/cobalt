@@ -109,7 +109,7 @@ The opposite: `getWithParam` on a registration that takes no parameter.
 The value passed to `getWithParam` is not the type the registration takes. Usually a record whose
 fields have other names or come in another order.
 
-- Pass exactly the declared type. With the generator, build the generated `$<Class>Args` record.
+- Pass exactly the declared type. With the generator, build the generated `<Class>Args` record.
 
 ### CobaltCycleError
 

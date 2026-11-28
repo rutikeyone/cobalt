@@ -11,8 +11,8 @@ for a framework. You are here because you already have `get_it`, or
 This guide is in two halves: what maps onto what, and what does not map at all.
 The second half is the useful one.
 
-Already on a Cobalt 0.x release? [From Cobalt 0.x to 1.0](#from-cobalt-0x-to-10), at the end, lists
-what to change.
+Already on Cobalt 1.x? [From 1.x to 2.0](#from-1x-to-20) lists what to change before 2.0. On a 0.x
+release, [From Cobalt 0.x to 1.0](#from-cobalt-0x-to-10), at the end, does.
 
 ## The one rule that makes migration survivable
 
@@ -318,6 +318,134 @@ Update `cobalt_generator` together with `cobalt`. A 1.9 generator next to a 1.10
 `registerFactory` and `registerAsyncFactory` into `cobalt.g.dart`, which `dart analyze` reports as
 `deprecated_member_use` and `--fatal-infos` fails on. Move the generator to 1.10 and run
 `dart run build_runner build` again.
+
+## From 1.x to 2.0
+
+**2.0 is not released yet.** This section is written ahead, so that the work can be done on 1.x,
+where everything still compiles. It may change before 2.0 ships.
+
+2.0 removes what 1.x deprecated. Besides that, it is planned to raise the floor to Dart 3.13 /
+Flutter 3.47, to change the type of four errors, and to have `CobaltInspectorThemeData.of` take the
+theme of `material_ui`. Most of the move can be done on 1.10, one deprecation at a time, so that the
+step to 2.0 is mostly a version change. The renames 1.10 itself added are in
+[Within 1.x: the 1.10 names](#within-1x-the-110-names) above.
+
+### Steps
+
+1. Move every `cobalt*` package to the newest 1.10.x, all together, and regenerate:
+   `dart run build_runner build`. A 1.10 generator no longer writes deprecated calls into
+   `cobalt.g.dart`.
+2. Run `dart fix --apply`. Then fix every `deprecated_member_use` that `dart analyze` still reports
+   for a Cobalt name by hand, with the table below.
+3. Check every `catch` around Cobalt calls, as in [Errors](#errors) below.
+4. 2.0 is planned to need Dart 3.13 / Flutter 3.47 or newer, in all fifteen packages. Update only
+   when you move to 2.0.
+5. Raise every `cobalt*` constraint to `^2.0.0` in one commit: `dependencies`, `dev_dependencies`
+   and `plugins: cobalt_lint:` in `analysis_options.yaml`.
+6. Regenerate, run the tests and compare the graph snapshots. Read the diff of a snapshot before you
+   rewrite it with `COBALT_UPDATE_SNAPSHOTS=1`.
+
+If you cannot update Dart or Flutter, stay on 1.x. After 2.0.0 the `1.x` line gets fixes for serious bugs
+for six months, and no new features.
+
+### What 2.0 removes
+
+"Fix" says whether `dart fix --apply` makes the change.
+
+| Deprecated since | Name | Use instead | Fix |
+|---|---|---|---|
+| 1.2 | `debugKindOf(key)` | `registrationOf(key)?.kind` | by hand |
+| 1.2 | `debugDecoratorsOf(key)` | `registrationOf(key)?.decorators` | by hand |
+| 1.2 | `CobaltScope.debugRegistrationsOf(builder)` | `CobaltScope.previewRegistrations(builder)`, a list of `CobaltRegistrationInfo`, not a map | by hand |
+| 1.2 | `debugImplementationOf(key)` | `registrationOf(key)?.implementation` | by hand |
+| 1.2 | `debugAdopted` | `adoptedTypes`, a list of `Type`, not of strings | by hand |
+| 1.2 | `debugHooks` | `hooks`, a list of `CobaltHookInfo`, not of strings | by hand |
+| 1.2 | `debugDescribeTree()` | `describeTree()` | yes |
+| 1.6 | `CobaltScopedStatefulWidget`, `CobaltScopedState` | `CobaltScopeWidget` around a `StatefulWidget`, below | by hand |
+| 1.7 | generated `$CobaltRootScope`, `$startCobalt`, `$cobaltBootstrap`, `$cobaltRootScopeName`, `$XArgs` | `CobaltRoot`, `startCobalt`, `cobaltBootstrapSteps`, `cobaltRootScopeName`, `XArgs` | by hand, after you regenerate |
+| 1.10 | `registerFactory`, `registerAsyncFactory` | `registerTransient`, `registerAsyncTransient` | yes |
+| 1.10 | `debugResolve`, `debugResolveAsync`, `debugResolveWithParamAsync` | `resolveKey`, `resolveKeyAsync`, `resolveKeyWithParamAsync` | yes |
+| 1.10 | `debugResolveWithParam(key, param)` | `await resolveKeyWithParamAsync(key, param)` | by hand |
+| 1.10 | `cobaltShellRoute(...)` | `CobaltShellRoute(...)` | yes |
+| 1.10 | `layeredTopologicalSort`, `CobaltDependenciesOf` | nothing: they were public for the generator and the lint plugin | by hand |
+| 1.10 | `CobaltScopedChild`, `CobaltWidgetScopeBuilder`, `CobaltStatefulScopeBuilder`, `CobaltScopedStateChild` | nothing: parts of the scoped widgets | by hand |
+| 1.10 | `CreatedView`, `EventLogView`, `RecordDetailSheet`, `RegistrationView`, `ScopeTreeView` | `CobaltInspectorScreen` | by hand |
+
+The `$` names are written by the generator, so there is no rule for `dart fix` to apply. Regenerate
+with the 1.10 generator first: it writes both names, and a search for each `$` name in your own code
+finds what to rename. Where two classes of one name make the plain `XArgs` name taken, the `$` form
+is the real name and is not deprecated; keep it.
+
+### `CobaltScopedStatefulWidget`
+
+The scope and the state become two widgets. The state does not change, and `buildScoped` becomes
+`build`:
+
+```dart
+// 1.x
+class NoteDetailScreen extends CobaltScopedStatefulWidget {
+  const NoteDetailScreen({super.key});
+
+  @override
+  void registerScope(CobaltScope scope) =>
+      scope.registerLazySingleton<NoteDraft>(const NoteDraftFactory());
+
+  @override
+  CobaltScopedState<NoteDetailScreen> createState() => _NoteDetailState();
+}
+
+class _NoteDetailState extends CobaltScopedState<NoteDetailScreen> {
+  @override
+  Widget buildScoped(BuildContext context) => Text(context.cobalt<NoteDraft>().text);
+}
+
+// 2.0, and already on 1.x
+class NoteDetailScope implements CobaltScopeBuilder {
+  const NoteDetailScope();
+
+  @override
+  void build(CobaltScope scope) =>
+      scope.registerLazySingleton<NoteDraft>(const NoteDraftFactory());
+}
+
+class NoteDetailScreen extends StatelessWidget {
+  const NoteDetailScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => const CobaltScopeWidget(
+    builder: NoteDetailScope(),
+    child: NoteDetailBody(),
+  );
+}
+
+class NoteDetailBody extends StatefulWidget {
+  const NoteDetailBody({super.key});
+
+  @override
+  State<NoteDetailBody> createState() => _NoteDetailState();
+}
+
+class _NoteDetailState extends State<NoteDetailBody> {
+  @override
+  Widget build(BuildContext context) => Text(context.cobalt<NoteDraft>().text);
+}
+```
+
+`loading`, `errorBuilder` and `overrides` move to the `CobaltScopeWidget` parameters of the same
+names, and `scopeName` becomes `name`. Without `name` the scope is named after the builder, not the
+widget. With the generator, the builder can be a `@CobaltChildScope` instead.
+
+### Errors
+
+Since 1.10, four errors come from the environment rather than from the graph and implement
+`Exception`: `CobaltBootstrapError`, `CobaltInitTimeoutError`, `CobaltWarmUpError` and
+`CobaltDisposeError`. In 2.0 they are planned to stop being a `StateError` and a `CobaltError`, so
+`on StateError` and `on CobaltError` no longer catch them. Catch them by their own type, or with
+`on Exception`; both work on 1.10 already.
+
+On 1.10, `on CobaltError` also catches `CobaltCycleError`. A branch `on CobaltCycleError` after
+`on CobaltError`, or `on CobaltDisposeError` after `on Exception`, is never reached: put the narrow
+branch first.
 
 ## From Cobalt 0.x to 1.0
 

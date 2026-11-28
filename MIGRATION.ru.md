@@ -11,7 +11,8 @@
 
 Гайд состоит из двух половин: что во что переводится и что не переводится вовсе. Полезна вторая.
 
-Уже на Cobalt 0.x? Раздел [С Cobalt 0.x на 1.0](#с-cobalt-0x-на-10) в конце перечисляет, что поправить.
+Уже на Cobalt 1.x? Раздел [С 1.x на 2.0](#с-1x-на-20) перечисляет, что поправить до 2.0. На 0.x
+это делает раздел [С Cobalt 0.x на 1.0](#с-cobalt-0x-на-10) в конце.
 
 ## Единственное правило, с которым миграция переживаема
 
@@ -305,6 +306,134 @@ class CounterCubit extends Cubit<int> with CobaltBloc {}
 в `cobalt.g.dart` `registerFactory` и `registerAsyncFactory`, а `dart analyze` сообщает об этом как
 о `deprecated_member_use`, и с `--fatal-infos` падает. Поднимите генератор до 1.10 и снова запустите
 `dart run build_runner build`.
+
+## С 1.x на 2.0
+
+**2.0 ещё не вышла.** Раздел написан заранее, чтобы работу можно было сделать на 1.x, где всё ещё
+компилируется. До выхода 2.0 он может измениться.
+
+2.0 удаляет то, что 1.x пометила устаревшим. Кроме этого, в 2.0 планируется поднять нижнюю границу
+до Dart 3.13 / Flutter 3.47, сменить тип четырёх ошибок и перевести `CobaltInspectorThemeData.of`
+на тему `material_ui`. Большую часть перехода можно сделать на 1.10, по одной пометке за раз, и тогда шаг на 2.0 сводится в
+основном к смене версии. Переименования самой 1.10 — в разделе
+[Внутри 1.x: имена 1.10](#внутри-1x-имена-110) выше.
+
+### Шаги
+
+1. Поднимите все пакеты `cobalt*` до последней 1.10.x, все вместе, и перегенерируйте:
+   `dart run build_runner build`. Генератор 1.10 больше не пишет устаревшие вызовы в
+   `cobalt.g.dart`.
+2. Запустите `dart fix --apply`. Затем каждое `deprecated_member_use`, которое `dart analyze` всё ещё
+   показывает для имени Cobalt, исправьте руками по таблице ниже.
+3. Проверьте каждый `catch` вокруг вызовов Cobalt, как сказано в разделе [Ошибки](#ошибки) ниже.
+4. Для 2.0 во всех пятнадцати пакетах планируется Dart 3.13 / Flutter 3.47 или новее. Обновляйтесь,
+   только когда переходите на 2.0.
+5. Поднимите все ограничения `cobalt*` до `^2.0.0` одним коммитом: `dependencies`,
+   `dev_dependencies` и `plugins: cobalt_lint:` в `analysis_options.yaml`.
+6. Перегенерируйте, прогоните тесты и сравните снимки графа. Прочитайте diff снимка, прежде чем
+   переписать его с `COBALT_UPDATE_SNAPSHOTS=1`.
+
+Если обновить Dart или Flutter нельзя, оставайтесь на 1.x. После выхода 2.0.0 линия `1.x` шесть месяцев
+получает исправления серьёзных ошибок, без новых функций.
+
+### Что удаляет 2.0
+
+Столбец «Fix» говорит, делает ли замену `dart fix --apply`.
+
+| Устарело с | Имя | Вместо него | Fix |
+|---|---|---|---|
+| 1.2 | `debugKindOf(key)` | `registrationOf(key)?.kind` | руками |
+| 1.2 | `debugDecoratorsOf(key)` | `registrationOf(key)?.decorators` | руками |
+| 1.2 | `CobaltScope.debugRegistrationsOf(builder)` | `CobaltScope.previewRegistrations(builder)`, список `CobaltRegistrationInfo`, а не map | руками |
+| 1.2 | `debugImplementationOf(key)` | `registrationOf(key)?.implementation` | руками |
+| 1.2 | `debugAdopted` | `adoptedTypes`, список `Type`, а не строк | руками |
+| 1.2 | `debugHooks` | `hooks`, список `CobaltHookInfo`, а не строк | руками |
+| 1.2 | `debugDescribeTree()` | `describeTree()` | да |
+| 1.6 | `CobaltScopedStatefulWidget`, `CobaltScopedState` | `CobaltScopeWidget` вокруг `StatefulWidget`, ниже | руками |
+| 1.7 | сгенерированные `$CobaltRootScope`, `$startCobalt`, `$cobaltBootstrap`, `$cobaltRootScopeName`, `$XArgs` | `CobaltRoot`, `startCobalt`, `cobaltBootstrapSteps`, `cobaltRootScopeName`, `XArgs` | руками, после перегенерации |
+| 1.10 | `registerFactory`, `registerAsyncFactory` | `registerTransient`, `registerAsyncTransient` | да |
+| 1.10 | `debugResolve`, `debugResolveAsync`, `debugResolveWithParamAsync` | `resolveKey`, `resolveKeyAsync`, `resolveKeyWithParamAsync` | да |
+| 1.10 | `debugResolveWithParam(key, param)` | `await resolveKeyWithParamAsync(key, param)` | руками |
+| 1.10 | `cobaltShellRoute(...)` | `CobaltShellRoute(...)` | да |
+| 1.10 | `layeredTopologicalSort`, `CobaltDependenciesOf` | ничего: они были публичными для генератора и lint-плагина | руками |
+| 1.10 | `CobaltScopedChild`, `CobaltWidgetScopeBuilder`, `CobaltStatefulScopeBuilder`, `CobaltScopedStateChild` | ничего: это части scoped-виджетов | руками |
+| 1.10 | `CreatedView`, `EventLogView`, `RecordDetailSheet`, `RegistrationView`, `ScopeTreeView` | `CobaltInspectorScreen` | руками |
+
+Имена с `$` пишет генератор, поэтому правила для `dart fix` у них нет. Сначала перегенерируйте
+генератором 1.10: он пишет оба имени, и поиск каждого имени с `$` в вашем коде покажет, что
+переименовать. Если простое имя `XArgs` занято из-за двух одноимённых классов, форма с `$` и есть
+настоящее имя, она не устарела; оставьте её.
+
+### `CobaltScopedStatefulWidget`
+
+Скоуп и состояние становятся двумя виджетами. Состояние не меняется, а `buildScoped` становится
+`build`:
+
+```dart
+// 1.x
+class NoteDetailScreen extends CobaltScopedStatefulWidget {
+  const NoteDetailScreen({super.key});
+
+  @override
+  void registerScope(CobaltScope scope) =>
+      scope.registerLazySingleton<NoteDraft>(const NoteDraftFactory());
+
+  @override
+  CobaltScopedState<NoteDetailScreen> createState() => _NoteDetailState();
+}
+
+class _NoteDetailState extends CobaltScopedState<NoteDetailScreen> {
+  @override
+  Widget buildScoped(BuildContext context) => Text(context.cobalt<NoteDraft>().text);
+}
+
+// 2.0, и уже на 1.x
+class NoteDetailScope implements CobaltScopeBuilder {
+  const NoteDetailScope();
+
+  @override
+  void build(CobaltScope scope) =>
+      scope.registerLazySingleton<NoteDraft>(const NoteDraftFactory());
+}
+
+class NoteDetailScreen extends StatelessWidget {
+  const NoteDetailScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => const CobaltScopeWidget(
+    builder: NoteDetailScope(),
+    child: NoteDetailBody(),
+  );
+}
+
+class NoteDetailBody extends StatefulWidget {
+  const NoteDetailBody({super.key});
+
+  @override
+  State<NoteDetailBody> createState() => _NoteDetailState();
+}
+
+class _NoteDetailState extends State<NoteDetailBody> {
+  @override
+  Widget build(BuildContext context) => Text(context.cobalt<NoteDraft>().text);
+}
+```
+
+`loading`, `errorBuilder` и `overrides` переходят в одноимённые параметры `CobaltScopeWidget`, а
+`scopeName` становится `name`. Без `name` скоуп называется по билдеру, а не по виджету. С генератором
+билдером может быть `@CobaltChildScope`.
+
+### Ошибки
+
+С 1.10 четыре ошибки приходят от среды, а не от графа, и реализуют `Exception`:
+`CobaltBootstrapError`, `CobaltInitTimeoutError`, `CobaltWarmUpError` и `CobaltDisposeError`. В 2.0
+они, по плану, перестанут быть `StateError` и `CobaltError`, так что `on StateError` и `on CobaltError`
+их больше не поймают. Ловите их по собственному типу или через `on Exception`; оба способа работают
+уже на 1.10.
+
+На 1.10 `on CobaltError` ловит и `CobaltCycleError`. Ветка `on CobaltCycleError` после
+`on CobaltError`, как и `on CobaltDisposeError` после `on Exception`, не выполняется никогда: ставьте
+узкую ветку первой.
 
 ## С Cobalt 0.x на 1.0
 
